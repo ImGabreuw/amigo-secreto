@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast, Toaster } from "react-hot-toast"
 import { ModeToggle } from "@/components/mode-toggle"
-import { Copy, Users, ArrowLeft, Gift, Loader2, Calendar, Link as LinkIcon } from "lucide-react"
+import { Copy, Users, ArrowLeft, Gift, Loader2, Calendar, Link as LinkIcon, Pencil, Check, X } from "lucide-react"
 import Link from "next/link"
 
 interface Participant {
@@ -31,6 +31,11 @@ export default function GameDetailsPage({
     const [game, setGame] = useState<GameDetails | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+
+    // Edit state
+    const [isEditingRule, setIsEditingRule] = useState(false)
+    const [editedRule, setEditedRule] = useState("")
+    const [isSaving, setIsSaving] = useState(false)
 
     useEffect(() => {
         void params.then(({ uuid }) => setUuid(uuid))
@@ -90,6 +95,45 @@ Divirta-se escolhendo o presente! 🎅`
 
         void navigator.clipboard.writeText(message)
         toast.success(`Mensagem de ${participant.name} copiada!`)
+    }
+
+    const startEditing = () => {
+        setEditedRule(game?.giftRule ?? "")
+        setIsEditingRule(true)
+    }
+
+    const cancelEditing = () => {
+        setIsEditingRule(false)
+        setEditedRule("")
+    }
+
+    const saveGiftRule = async () => {
+        if (!editedRule.trim()) {
+            toast.error("A regra do presente é obrigatória")
+            return
+        }
+
+        setIsSaving(true)
+        try {
+            const response = await fetch(`/api/admin/games/${uuid}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ giftRule: editedRule.trim() }),
+            })
+
+            if (!response.ok) {
+                const errorData = (await response.json()) as { error?: string }
+                throw new Error(errorData.error ?? "Erro ao atualizar")
+            }
+
+            setGame((prev) => prev ? { ...prev, giftRule: editedRule.trim() } : null)
+            setIsEditingRule(false)
+            toast.success("Regra do presente atualizada!")
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Erro ao atualizar")
+        } finally {
+            setIsSaving(false)
+        }
     }
 
     if (loading) {
@@ -165,11 +209,60 @@ Divirta-se escolhendo o presente! 🎅`
                             <code className="text-sm break-all">{getGameLink()}</code>
                         </div>
                         <div className="p-4 bg-secondary rounded-lg">
-                            <p className="text-sm text-muted-foreground mb-1 flex items-center gap-2">
-                                <Gift className="h-4 w-4" />
-                                Regra do presente:
-                            </p>
-                            <p className="text-base">{game.giftRule}</p>
+                            <div className="flex items-center justify-between mb-1">
+                                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                                    <Gift className="h-4 w-4" />
+                                    Regra do presente:
+                                </p>
+                                {!isEditingRule && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={startEditing}
+                                        className="h-8 gap-1"
+                                    >
+                                        <Pencil className="h-4 w-4" />
+                                        Editar
+                                    </Button>
+                                )}
+                            </div>
+                            {isEditingRule ? (
+                                <div className="space-y-3">
+                                    <textarea
+                                        value={editedRule}
+                                        onChange={(e) => setEditedRule(e.target.value)}
+                                        className="w-full min-h-[100px] p-3 rounded-md border border-input bg-background text-base resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+                                        placeholder="Digite a regra do presente..."
+                                    />
+                                    <div className="flex gap-2 justify-end">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={cancelEditing}
+                                            disabled={isSaving}
+                                            className="gap-1"
+                                        >
+                                            <X className="h-4 w-4" />
+                                            Cancelar
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            onClick={saveGiftRule}
+                                            disabled={isSaving || !editedRule.trim()}
+                                            className="gap-1"
+                                        >
+                                            {isSaving ? (
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                            ) : (
+                                                <Check className="h-4 w-4" />
+                                            )}
+                                            Salvar
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-base">{game.giftRule}</p>
+                            )}
                         </div>
                     </CardContent>
                 </Card>

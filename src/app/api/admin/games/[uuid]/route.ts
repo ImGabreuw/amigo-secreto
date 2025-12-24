@@ -40,3 +40,40 @@ export async function GET(
         )
     }
 }
+
+interface UpdateGameInput {
+    giftRule: string
+}
+
+export async function PATCH(
+    request: Request,
+    { params }: { params: Promise<{ uuid: string }> }
+) {
+    try {
+        const { uuid } = await params
+        const body = (await request.json()) as UpdateGameInput
+
+        if (!body.giftRule?.trim()) {
+            return NextResponse.json(
+                { error: "A regra do presente é obrigatória" },
+                { status: 400 }
+            )
+        }
+
+        const game = await prisma.game.update({
+            where: { id: uuid },
+            data: { giftRule: body.giftRule.trim() },
+        })
+
+        return NextResponse.json({
+            id: game.id,
+            giftRule: game.giftRule,
+        })
+    } catch (error) {
+        console.error("Error updating game:", error)
+        return NextResponse.json(
+            { error: "Erro ao atualizar o jogo" },
+            { status: 500 }
+        )
+    }
+}
