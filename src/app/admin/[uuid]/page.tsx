@@ -76,11 +76,9 @@ export default function GameDetailsPage({
 
     const copyWhatsAppMessage = (participant: Participant) => {
         const link = getGameLink()
-        const message = `🎄 *Amigo Secreto* 🎁
+        const message = `*Amigo Secreto*
 
 Olá, ${participant.name}!
-
-Você foi incluído(a) no nosso Amigo Secreto!
 
 🔗 *Link para ver quem você tirou:*
 ${link}
@@ -91,7 +89,7 @@ ${participant.code}
 📋 *Regra do presente:*
 ${game?.giftRule ?? ""}
 
-Divirta-se escolhendo o presente! 🎅`
+Divirta-se escolhendo o presente! 🎁`
 
         void navigator.clipboard.writeText(message)
         toast.success(`Mensagem de ${participant.name} copiada!`)
