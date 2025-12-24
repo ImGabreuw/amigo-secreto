@@ -8,7 +8,7 @@ export async function POST(
 ) {
     try {
         const { uuid } = await params
-        const body: RevealInput = await request.json()
+        const body = (await request.json()) as RevealInput
 
         if (!body.name || !body.code) {
             return NextResponse.json(

@@ -81,13 +81,16 @@ function validateHamiltonianCycle(
     const visited = new Set<string>()
     let current = names[0]!
 
-    for (let i = 0; i < names.length; i++) {
+    // Iterate exactly names.length times
+    let iterations = 0
+    while (iterations < names.length) {
         if (visited.has(current)) {
             // Found a shorter cycle - not Hamiltonian
             return false
         }
         visited.add(current)
         current = assignments.get(current)!
+        iterations++
     }
 
     // After n steps, we should be back at the start

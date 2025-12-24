@@ -5,7 +5,7 @@ import type { CreateGameInput, CreateGameResult } from "@/lib/types"
 
 export async function POST(request: Request) {
     try {
-        const body: CreateGameInput = await request.json()
+        const body = (await request.json()) as CreateGameInput
 
         if (!body.giftRule || !body.participantNames || body.participantNames.length < 3) {
             return NextResponse.json(
@@ -29,16 +29,27 @@ export async function POST(request: Request) {
         // Generate unique codes
         const codes = generateUniqueCodes(body.participantNames.length)
 
+        // Build participants data with validation
+        const participantsData = body.participantNames.map((name, index) => {
+            const code = codes[index]
+            const drewName = assignments.get(name)
+
+            if (!code) {
+                throw new Error(`Código não gerado para o participante: ${name}`)
+            }
+            if (!drewName) {
+                throw new Error(`Sorteio não realizado para o participante: ${name}`)
+            }
+
+            return { name, code, drewName }
+        })
+
         // Create game with participants
         const game = await prisma.game.create({
             data: {
                 giftRule: body.giftRule,
                 participants: {
-                    create: body.participantNames.map((name, index) => ({
-                        name,
-                        code: codes[index],
-                        drewName: assignments.get(name)!,
-                    })),
+                    create: participantsData,
                 },
             },
             include: {

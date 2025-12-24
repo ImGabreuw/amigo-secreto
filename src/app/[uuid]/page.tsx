@@ -40,7 +40,7 @@ export default function ParticipantPage({
 
     // Resolve the params promise
     useEffect(() => {
-        params.then(({ uuid }) => setUuid(uuid))
+        void params.then(({ uuid }) => setUuid(uuid))
     }, [params])
 
     useEffect(() => {
@@ -57,7 +57,7 @@ export default function ParticipantPage({
                     }
                     return
                 }
-                const data = await response.json()
+                const data = (await response.json()) as GameInfo
                 setGameInfo(data)
             } catch {
                 setError("Erro ao carregar o jogo")
@@ -66,7 +66,7 @@ export default function ParticipantPage({
             }
         }
 
-        fetchGame()
+        void fetchGame()
     }, [uuid])
 
     const handleReveal = async () => {
@@ -88,16 +88,16 @@ export default function ParticipantPage({
             })
 
             if (!response.ok) {
-                const error = await response.json()
+                const errorData = (await response.json()) as { error?: string }
                 if (response.status === 401) {
                     toast.error("Código incorreto! Verifique e tente novamente.")
                 } else {
-                    toast.error(error.error || "Erro ao revelar o sorteio")
+                    toast.error(errorData.error ?? "Erro ao revelar o sorteio")
                 }
                 return
             }
 
-            const result: RevealResult = await response.json()
+            const result = (await response.json()) as RevealResult
             setRevealResult(result)
             setShowConfetti(true)
             setTimeout(() => setShowConfetti(false), 5000)
@@ -126,7 +126,7 @@ export default function ParticipantPage({
                     <CardContent className="p-6 text-center">
                         <div className="text-4xl mb-4">😕</div>
                         <h2 className="text-xl font-bold mb-2">Ops!</h2>
-                        <p className="text-muted-foreground mb-4">{error || "Jogo não encontrado"}</p>
+                        <p className="text-muted-foreground mb-4">{error ?? "Jogo não encontrado"}</p>
                         <Link href="/">
                             <Button variant="outline" className="gap-2">
                                 <ArrowLeft className="h-4 w-4" />

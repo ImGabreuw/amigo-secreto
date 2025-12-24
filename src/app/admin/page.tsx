@@ -72,11 +72,11 @@ export default function AdminPage() {
             })
 
             if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.error || "Erro ao criar o jogo")
+                const errorData = (await response.json()) as { error?: string }
+                throw new Error(errorData.error ?? "Erro ao criar o jogo")
             }
 
-            const result: GameResult = await response.json()
+            const result = (await response.json()) as GameResult
             setGameResult(result)
             toast.success("Jogo criado com sucesso! 🎉")
         } catch (error) {
@@ -112,7 +112,7 @@ ${giftRule}
 
 Divirta-se escolhendo o presente! 🎅`
 
-        navigator.clipboard.writeText(message)
+        void navigator.clipboard.writeText(message)
         toast.success(`Mensagem de ${participant.name} copiada!`)
     }
 
