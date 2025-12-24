@@ -6,9 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast, Toaster } from "react-hot-toast"
 import { ModeToggle } from "@/components/mode-toggle"
-import { motion, AnimatePresence } from "framer-motion"
 import { Confetti } from "@/components/confetti"
-import { Gift, Lock, User, Sparkles, ArrowLeft } from "lucide-react"
+import { Gift, Lock, User, ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 
 interface GameInfo {
@@ -38,7 +37,6 @@ export default function ParticipantPage({
     const [revealResult, setRevealResult] = useState<RevealResult | null>(null)
     const [showConfetti, setShowConfetti] = useState(false)
 
-    // Resolve the params promise
     useEffect(() => {
         void params.then(({ uuid }) => setUuid(uuid))
     }, [params])
@@ -112,8 +110,8 @@ export default function ParticipantPage({
         return (
             <main className="container mx-auto p-4 max-w-md min-h-screen flex items-center justify-center">
                 <div className="text-center">
-                    <div className="animate-spin text-4xl mb-4">🎄</div>
-                    <p className="text-muted-foreground">Carregando...</p>
+                    <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+                    <p className="text-muted-foreground text-lg">Carregando...</p>
                 </div>
             </main>
         )
@@ -123,14 +121,16 @@ export default function ParticipantPage({
         return (
             <main className="container mx-auto p-4 max-w-md min-h-screen flex items-center justify-center">
                 <Card className="w-full">
-                    <CardContent className="p-6 text-center">
-                        <div className="text-4xl mb-4">😕</div>
-                        <h2 className="text-xl font-bold mb-2">Ops!</h2>
-                        <p className="text-muted-foreground mb-4">{error ?? "Jogo não encontrado"}</p>
-                        <Link href="/">
-                            <Button variant="outline" className="gap-2">
-                                <ArrowLeft className="h-4 w-4" />
-                                Voltar ao início
+                    <CardContent className="p-8 text-center">
+                        <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+                            <Gift className="h-8 w-8 text-destructive" />
+                        </div>
+                        <h2 className="text-2xl font-bold mb-2">Ops!</h2>
+                        <p className="text-muted-foreground mb-6 text-lg">{error ?? "Jogo não encontrado"}</p>
+                        <Link href="/admin">
+                            <Button variant="outline" size="lg" className="gap-2">
+                                <ArrowLeft className="h-5 w-5" />
+                                Voltar
                             </Button>
                         </Link>
                     </CardContent>
@@ -142,64 +142,37 @@ export default function ParticipantPage({
     if (revealResult) {
         return (
             <main className="container mx-auto p-4 max-w-md min-h-screen">
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold bg-gradient-to-r from-red-500 to-green-500 bg-clip-text text-transparent">
-                        🎄 Amigo Secreto
+                <div className="flex justify-between items-center mb-8">
+                    <h1 className="text-2xl font-bold text-foreground">
+                        Amigo Secreto
                     </h1>
                     <ModeToggle />
                 </div>
 
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{
-                        duration: 0.5,
-                        type: "spring",
-                        stiffness: 200
-                    }}
-                >
-                    <Card className="border-2 border-green-500/50 bg-gradient-to-br from-green-500/10 to-red-500/10">
-                        <CardHeader className="text-center pb-2">
-                            <CardTitle className="flex flex-col items-center gap-2">
-                                <Sparkles className="h-8 w-8 text-yellow-500" />
-                                <span>Você tirou...</span>
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-center space-y-6">
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.3, duration: 0.5 }}
-                            >
-                                <p className="text-4xl font-bold bg-gradient-to-r from-red-500 via-yellow-500 to-green-500 bg-clip-text text-transparent py-4">
-                                    {revealResult.drewName}
-                                </p>
-                            </motion.div>
+                <Card className="border-2 border-primary">
+                    <CardHeader className="text-center pb-2">
+                        <CardTitle className="text-xl">Você tirou...</CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-center space-y-6 pb-8">
+                        <div className="py-6">
+                            <p className="text-5xl font-bold text-primary">
+                                {revealResult.drewName}
+                            </p>
+                        </div>
 
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.6 }}
-                                className="p-4 bg-muted rounded-lg text-left"
-                            >
-                                <p className="text-sm text-muted-foreground mb-2 flex items-center gap-2">
-                                    <Gift className="h-4 w-4" />
-                                    Regra do presente:
-                                </p>
-                                <p className="text-sm">{revealResult.giftRule}</p>
-                            </motion.div>
+                        <div className="p-4 bg-secondary rounded-lg text-left">
+                            <p className="text-sm text-muted-foreground mb-2 flex items-center gap-2">
+                                <Gift className="h-4 w-4" />
+                                Regra do presente:
+                            </p>
+                            <p className="text-base">{revealResult.giftRule}</p>
+                        </div>
 
-                            <motion.p
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.9 }}
-                                className="text-sm text-muted-foreground"
-                            >
-                                Divirta-se escolhendo o presente! 🎁
-                            </motion.p>
-                        </CardContent>
-                    </Card>
-                </motion.div>
+                        <p className="text-muted-foreground">
+                            Divirta-se escolhendo o presente!
+                        </p>
+                    </CardContent>
+                </Card>
 
                 {showConfetti && <Confetti />}
                 <Toaster position="bottom-center" />
@@ -209,27 +182,27 @@ export default function ParticipantPage({
 
     return (
         <main className="container mx-auto p-4 max-w-md min-h-screen">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-red-500 to-green-500 bg-clip-text text-transparent">
-                    🎄 Amigo Secreto
+            <div className="flex justify-between items-center mb-8">
+                <h1 className="text-2xl font-bold text-foreground">
+                    Amigo Secreto
                 </h1>
                 <ModeToggle />
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-center">Descubra quem você tirou!</CardTitle>
+                    <CardTitle className="text-center text-xl">Descubra quem você tirou!</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="space-y-2">
-                        <label className="text-sm font-medium flex items-center gap-2">
-                            <User className="h-4 w-4" />
+                    <div className="space-y-3">
+                        <label className="text-base font-medium flex items-center gap-2">
+                            <User className="h-5 w-5" />
                             Selecione seu nome
                         </label>
                         <select
                             value={selectedName}
                             onChange={(e) => setSelectedName(e.target.value)}
-                            className="w-full p-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                            className="w-full p-4 rounded-md border border-input bg-background text-base focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                             <option value="">Escolha seu nome...</option>
                             {gameInfo.participantNames.map((name) => (
@@ -240,9 +213,9 @@ export default function ParticipantPage({
                         </select>
                     </div>
 
-                    <div className="space-y-2">
-                        <label className="text-sm font-medium flex items-center gap-2">
-                            <Lock className="h-4 w-4" />
+                    <div className="space-y-3">
+                        <label className="text-base font-medium flex items-center gap-2">
+                            <Lock className="h-5 w-5" />
                             Seu código de acesso (6 dígitos)
                         </label>
                         <Input
@@ -251,40 +224,33 @@ export default function ParticipantPage({
                             maxLength={6}
                             value={code}
                             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                            placeholder="Digite seu código"
-                            className="text-center text-2xl tracking-[0.5em] font-mono"
+                            placeholder="000000"
+                            className="text-center text-3xl tracking-[0.5em] font-mono h-16"
                         />
                     </div>
 
-                    <AnimatePresence>
-                        {selectedName && code.length === 6 && (
-                            <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: "auto" }}
-                                exit={{ opacity: 0, height: 0 }}
-                            >
-                                <Button
-                                    onClick={handleReveal}
-                                    disabled={isRevealing}
-                                    className="w-full h-14 text-lg gap-2 bg-gradient-to-r from-red-500 to-green-500 hover:from-red-600 hover:to-green-600"
-                                >
-                                    {isRevealing ? (
-                                        <>
-                                            <span className="animate-spin">🎲</span>
-                                            Revelando...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Gift className="h-5 w-5" />
-                                            Revelar meu Amigo Secreto
-                                        </>
-                                    )}
-                                </Button>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                    {selectedName && code.length === 6 && (
+                        <Button
+                            onClick={handleReveal}
+                            disabled={isRevealing}
+                            size="lg"
+                            className="w-full h-14 text-lg gap-2"
+                        >
+                            {isRevealing ? (
+                                <>
+                                    <Loader2 className="h-5 w-5 animate-spin" />
+                                    Revelando...
+                                </>
+                            ) : (
+                                <>
+                                    <Gift className="h-5 w-5" />
+                                    Revelar meu Amigo Secreto
+                                </>
+                            )}
+                        </Button>
+                    )}
 
-                    <p className="text-xs text-center text-muted-foreground">
+                    <p className="text-sm text-center text-muted-foreground">
                         O código foi enviado pelo organizador do jogo
                     </p>
                 </CardContent>
