@@ -2,13 +2,27 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSlot,
+} from "@/components/ui/input-otp"
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast, Toaster } from "react-hot-toast"
 import { ModeToggle } from "@/components/mode-toggle"
 import { Confetti } from "@/components/confetti"
 import { Gift, Lock, User, ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { REGEXP_ONLY_DIGITS } from "input-otp"
 
 interface GameInfo {
     id: string
@@ -199,42 +213,53 @@ export default function ParticipantPage({
                             <User className="h-5 w-5" />
                             Selecione seu nome
                         </label>
-                        <select
-                            value={selectedName}
-                            onChange={(e) => setSelectedName(e.target.value)}
-                            className="w-full p-4 rounded-md border border-input bg-background text-base focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                            <option value="">Escolha seu nome...</option>
-                            {gameInfo.participantNames.map((name) => (
-                                <option key={name} value={name}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
+                        <Select value={selectedName} onValueChange={setSelectedName}>
+                            <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Selecione seu nome" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Selecione seu nome</SelectLabel>
+                                    {gameInfo.participantNames.map((name) => (
+                                        <SelectItem key={name} value={name}>
+                                            {name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div className="space-y-3">
                         <label className="text-base font-medium flex items-center gap-2">
                             <Lock className="h-5 w-5" />
-                            Seu código de acesso (6 dígitos)
+                            Seu código de acesso
                         </label>
-                        <Input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                            placeholder="000000"
-                            className="text-center text-3xl tracking-[0.5em] font-mono h-16"
-                        />
+                        <div className="flex justify-center">
+                            <InputOTP
+                                maxLength={6}
+                                pattern={REGEXP_ONLY_DIGITS}
+                                value={code}
+                                onChange={(value) => setCode(value)}
+                            >
+                                <InputOTPGroup>
+                                    <InputOTPSlot index={0} />
+                                    <InputOTPSlot index={1} />
+                                    <InputOTPSlot index={2} />
+                                    <InputOTPSlot index={3} />
+                                    <InputOTPSlot index={4} />
+                                    <InputOTPSlot index={5} />
+                                </InputOTPGroup>
+                            </InputOTP>
+                        </div>
                     </div>
 
-                    {selectedName && code.length === 6 && (
+                    {selectedName && code && (
                         <Button
                             onClick={handleReveal}
                             disabled={isRevealing}
                             size="lg"
-                            className="w-full h-14 text-lg gap-2"
+                            className="w-full gap-2"
                         >
                             {isRevealing ? (
                                 <>
