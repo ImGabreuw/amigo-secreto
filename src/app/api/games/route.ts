@@ -3,6 +3,23 @@ import { prisma } from "@/lib/db"
 import { createHamiltonianShuffle, generateUniqueCodes } from "@/lib/shuffle"
 import type { CreateGameInput, CreateGameResult } from "@/lib/types"
 
+export async function GET() {
+    try {
+        const games = await prisma.game.findMany({
+            include: { participants: true },
+            orderBy: { createdAt: "desc" },
+        })
+
+        return NextResponse.json(games)
+    } catch (error) {
+        console.error("Error listing games:", error)
+        return NextResponse.json(
+            { error: "Erro ao listar os jogos" },
+            { status: 500 }
+        )
+    }
+}
+
 export async function POST(request: Request) {
     try {
         const body = (await request.json()) as CreateGameInput
