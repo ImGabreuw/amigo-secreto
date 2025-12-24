@@ -202,10 +202,24 @@ Divirta-se escolhendo o presente! 🎅`
                             <p className="text-base">{new Date(game.createdAt).toLocaleString("pt-BR")}</p>
                         </div>
                         <div className="p-4 bg-secondary rounded-lg">
-                            <p className="text-sm text-muted-foreground mb-1 flex items-center gap-2">
-                                <LinkIcon className="h-4 w-4" />
-                                Link do jogo:
-                            </p>
+                            <div className="flex items-center justify-between mb-1">
+                                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                                    <LinkIcon className="h-4 w-4" />
+                                    Link do jogo:
+                                </p>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                        void navigator.clipboard.writeText(getGameLink())
+                                        toast.success("Link copiado!")
+                                    }}
+                                    className="h-8 gap-1"
+                                >
+                                    <Copy className="h-4 w-4" />
+                                    Copiar
+                                </Button>
+                            </div>
                             <code className="text-sm break-all">{getGameLink()}</code>
                         </div>
                         <div className="p-4 bg-secondary rounded-lg">
