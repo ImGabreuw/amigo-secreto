@@ -69,7 +69,7 @@ None of the values may use the `NEXT_PUBLIC_` prefix. Never commit the generated
 
 The registry is installed as source code under `src/components/ui`, with semantic CSS variables and minimal layout classes in application components. All available non-deprecated New York v4 component source files from the official release [shadcn@4.24.1](https://github.com/shadcn-ui/ui/tree/shadcn%404.24.1/apps/v4/registry/new-york-v4) are included.
 
-The CLI commands were attempted in the implementation environment, but its network policy blocked `ui.shadcn.com`. The component sources and dependency manifest were retrieved from that exact public release instead. The obsolete toast entries in its manifest have no corresponding source files (Sonner is present). Import aliases were adapted to this application's directory structure; small compatibility fixes to the carousel, sidebar skeleton, combobox and mobile hook preserve lint checks. The original MIT license is in `licenses/shadcn-ui.txt`.
+The CLI commands were attempted in the implementation environment, but its network policy blocked `ui.shadcn.com`. The component sources and dependency manifest were retrieved from that exact public release instead. The obsolete toast entries in its manifest have no corresponding source files (Sonner is present). Import aliases were adapted to this application's directory structure; small compatibility fixes to the carousel, sidebar skeleton, combobox and mobile hook preserve lint checks. The original MIT license is in `THIRD_PARTY_NOTICES.txt`.
 
 On a network that can reach the official registry, components can be refreshed using:
 
@@ -80,6 +80,8 @@ npx shadcn@latest add --all
 Review the resulting diff, including the dependency lockfile, before committing. Only components used by the application are imported into its pages.
 
 ## Quality checks
+
+The TypeScript 7 compiler (`tsc`) is installed as `@typescript/native`, while `typescript` aliases the TypeScript 6 compatibility package for ESLint and Next.js tooling. Keep both until those tools support the TypeScript 7 API.
 
 ```sh
 npm run check
