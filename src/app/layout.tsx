@@ -1,19 +1,23 @@
-import { ThemeProvider } from "@/components/theme-provider";
-import "@/styles/globals.css";
-
+import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
+import type { ReactNode } from "react";
 
-export const metadata = {
-  title: 'Amigo Secreto',
-  description: 'Aplicação para sorteio de amigo secreto',
-}
+import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Amigo Secreto",
+  description:
+    "Organize o sorteio e compartilhe os resultados com seus amigos.",
+  robots: { index: false, follow: false },
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable}`} suppressHydrationWarning>
-      <body>
+    <html lang="pt-BR" className={GeistSans.variable} suppressHydrationWarning>
+      <body className="min-h-dvh antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -21,6 +25,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <Toaster position="bottom-center" richColors />
         </ThemeProvider>
       </body>
     </html>
