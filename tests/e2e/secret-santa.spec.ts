@@ -193,7 +193,22 @@ test("the organizer can still export links when IndexedDB is unavailable", async
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByLabel("Nomes dos participantes").fill("Alice\nBob\nCharlie");
   await page.getByLabel("Regra", { exact: true }).fill("Gift rule");
+  const warning = page.waitForEvent("console", {
+    predicate: (message) =>
+      message.type() === "warning" &&
+      message.text().includes("Failed to save draw in IndexedDB."),
+  });
   await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  expect((await warning).text()).toContain("Failed to save draw in IndexedDB.");
+  await expect(
+    page.getByRole("heading", { name: "Sorteio concluído!" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "O sorteio foi concluído e os links continuam disponíveis.",
+      { exact: false },
+    ),
+  ).toBeVisible();
   await expect(
     page.getByText("Não foi possível salvar neste navegador", { exact: true }),
   ).toBeVisible();

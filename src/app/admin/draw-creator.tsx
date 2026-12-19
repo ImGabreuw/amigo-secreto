@@ -54,8 +54,11 @@ export function DrawCreator() {
     try {
       await saveDraw(draw);
       saved = true;
-    } catch {
-      // Keep the generated links available for export even when storage fails.
+    } catch (error) {
+      console.warn(
+        "Failed to save draw in IndexedDB.",
+        error instanceof Error ? error.name : "UnknownError",
+      );
     }
     setSelection({ draw, isNew: true, saved });
   }

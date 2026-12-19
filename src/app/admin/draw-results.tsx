@@ -128,8 +128,8 @@ export function DrawResults({
           <AlertCircle />
           <AlertTitle>Não foi possível salvar neste navegador</AlertTitle>
           <AlertDescription>
-            Os links continuam disponíveis aqui. Tente salvar novamente ou baixe
-            todos os links antes de sair.
+            O sorteio foi concluído e os links continuam disponíveis. Baixe uma
+            cópia ou tente salvar novamente antes de sair.
             <Button
               type="button"
               size="sm"
