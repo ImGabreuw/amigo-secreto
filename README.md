@@ -69,7 +69,7 @@ None of the values may use the `NEXT_PUBLIC_` prefix. Never commit the generated
 
 The registry is installed as source code under `src/components/ui`, with semantic CSS variables and minimal layout classes in application components. All available non-deprecated New York v4 component source files from the official release [shadcn@4.24.1](https://github.com/shadcn-ui/ui/tree/shadcn%404.24.1/apps/v4/registry/new-york-v4) are included.
 
-The CLI commands were attempted in the implementation environment, but its network policy blocked `ui.shadcn.com`. The component sources and dependency manifest were retrieved from that exact public release instead. The obsolete toast entries in its manifest have no corresponding source files (Sonner is present). Import aliases were adapted to this application's directory structure; small compatibility fixes to the carousel, sidebar skeleton, combobox and mobile hook preserve lint checks. The original MIT license is in `THIRD_PARTY_NOTICES.txt`.
+The CLI commands were attempted in the implementation environment, but its network policy blocked `ui.shadcn.com`. The component sources and dependency manifest were retrieved from that exact public release instead. The obsolete toast entries in its manifest have no corresponding source files (Sonner is present). Import aliases were adapted to this application's directory structure; small compatibility fixes to the carousel, sidebar skeleton, combobox and mobile hook preserve lint checks.
 
 On a network that can reach the official registry, components can be refreshed using:
 
@@ -97,3 +97,29 @@ The browser tests use a production build with generated test-only credentials an
 This repository uses the [Agentic Starter](https://github.com/ImGabreuw/agentic-starter) security configuration. See its repository setup instructions for configuring protected branches, Actions restrictions and security settings.
 
 Allow the setup-node action in addition to the starter's pinned Actions allowlist. Run CI on `master` to register the checks, then require both `security-check` and `quality-check` before merging. The existing starter security workflow remains intact, with npm added to Dependabot.
+
+## shadcn/ui license
+
+```text
+MIT License
+
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
