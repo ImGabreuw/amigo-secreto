@@ -82,3 +82,127 @@ test("an invalid link fails without revealing any data", async ({ page }) => {
   await expect(page.getByText(/Link inválido/)).toBeVisible();
   await expect(page.getByText("Você tirou...")).toHaveCount(0);
 });
+
+test("saved draw links survive reload and logout, are isolated to the browser, and can be deleted locally", async ({
+  page,
+  browser,
+}) => {
+  async function login() {
+    await page.goto("/admin");
+    await page.getByLabel("Senha").fill("test-only-not-a-real-password");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  }
+
+  async function exportMessages() {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Baixar todos os links" }).click();
+    const download = await downloadPromise;
+    return readFile(await download.path(), "utf8");
+  }
+
+  await login();
+  await page.getByLabel("Nomes dos participantes").fill("Alice\nBob\nCharlie");
+  await page.getByLabel("Regra", { exact: true }).fill("First draw gift rule");
+  await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  await expect(
+    page.getByText("Salvo neste navegador", { exact: true }),
+  ).toBeVisible();
+  const firstExport = await exportMessages();
+
+  // Reopen the exact links after reload.
+  await page.reload();
+  await page.getByRole("tab", { name: "Sorteios salvos" }).click();
+  await expect(page.getByText("First draw gift rule")).toBeVisible();
+  await page.getByRole("button", { name: "Ver links" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sorteio salvo" }),
+  ).toBeVisible();
+  expect(await exportMessages()).toBe(firstExport);
+
+  // Save a second draw; the first one stays intact.
+  await page.getByRole("button", { name: "Novo sorteio" }).click();
+  await page.getByLabel("Nomes dos participantes").fill("Diana\nEvan\nFiona");
+  await page.getByLabel("Regra", { exact: true }).fill("Second draw gift rule");
+  await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  await expect(
+    page.getByText("Salvo neste navegador", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sorteios salvos" }).click();
+  await expect(
+    page.getByRole("button", { name: "Ver links", exact: true }),
+  ).toHaveCount(2);
+
+  // Logging out protects the admin UI without erasing the browser history.
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.getByText("First draw gift rule")).toHaveCount(0);
+  await login();
+  await page.getByRole("tab", { name: "Sorteios salvos" }).click();
+  await expect(page.getByText("First draw gift rule")).toBeVisible();
+  await expect(page.getByText("Second draw gift rule")).toBeVisible();
+
+  const isolated = await browser.newContext();
+  const isolatedPage = await isolated.newPage();
+  await isolatedPage.goto("/admin");
+  await isolatedPage.getByLabel("Senha").fill("test-only-not-a-real-password");
+  await isolatedPage.getByRole("button", { name: "Entrar" }).click();
+  await isolatedPage.getByRole("tab", { name: "Sorteios salvos" }).click();
+  await expect(isolatedPage.getByText("Nenhum sorteio salvo")).toBeVisible();
+  await isolated.close();
+
+  // Remove only the first record and verify that its existing link still works.
+  const first = page
+    .locator('[data-slot="card"]')
+    .filter({ hasText: "First draw gift rule" });
+  await first.getByRole("button", { name: "Excluir", exact: true }).click();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(first).toBeVisible();
+  await first.getByRole("button", { name: "Excluir", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Excluir sorteio", exact: true })
+    .click();
+  await expect(first).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("tab", { name: "Sorteios salvos" }).click();
+  await expect(page.getByText("Second draw gift rule")).toBeVisible();
+  await expect(page.getByText("First draw gift rule")).toHaveCount(0);
+
+  const firstLink = firstExport.match(
+    /http:\/\/127\.0\.0\.1:3100\/reveal#[A-Za-z0-9_.-]+/,
+  )?.[0];
+  expect(firstLink).toBeDefined();
+  await page.goto(firstLink!);
+  await page.getByRole("button", { name: "Revelar meu amigo secreto" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Você tirou..." }),
+  ).toBeVisible();
+});
+
+test("the organizer can still export links when IndexedDB is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  await page.goto("/admin");
+  await page.getByLabel("Senha").fill("test-only-not-a-real-password");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByLabel("Nomes dos participantes").fill("Alice\nBob\nCharlie");
+  await page.getByLabel("Regra", { exact: true }).fill("Gift rule");
+  await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  await expect(
+    page.getByText("Não foi possível salvar neste navegador", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Tentar salvar novamente" }),
+  ).toBeEnabled();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar todos os links" }).click();
+  const download = await downloadPromise;
+  const messages = await readFile(await download.path(), "utf8");
+  expect(messages.match(/\/reveal#/g)).toHaveLength(3);
+});

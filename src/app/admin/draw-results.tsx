@@ -1,6 +1,15 @@
 "use client";
 
-import { CheckCircle2, Copy, Download, Info, Plus } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+  Download,
+  History,
+  Info,
+  Plus,
+} from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,7 +33,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import type { ParticipantLink } from "@/lib/draw";
+import type { SavedDraw } from "@/lib/draw-history";
 
 function createMessage(participant: ParticipantLink) {
   const url = new URL("/reveal", window.location.origin);
@@ -33,12 +44,35 @@ function createMessage(participant: ParticipantLink) {
 }
 
 export function DrawResults({
-  participants,
+  draw,
+  isNew,
+  saved,
+  onRetrySave,
   onReset,
+  onHistory,
 }: {
-  participants: ParticipantLink[];
+  draw: SavedDraw;
+  isNew: boolean;
+  saved: boolean;
+  onRetrySave: () => Promise<void>;
   onReset: () => void;
+  onHistory: () => void;
 }) {
+  const { participants } = draw;
+  const [saving, setSaving] = useState(false);
+
+  async function retrySave() {
+    setSaving(true);
+    try {
+      await onRetrySave();
+      toast.success("Sorteio salvo neste navegador.");
+    } catch {
+      toast.error("Não foi possível salvar o sorteio. Baixe os links.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function copyMessage(participant: ParticipantLink) {
     try {
       await navigator.clipboard.writeText(createMessage(participant));
@@ -69,21 +103,46 @@ export function DrawResults({
         <div className="flex items-center gap-2">
           <CheckCircle2 className="size-6" aria-hidden />
           <h1 className="text-2xl font-semibold tracking-tight">
-            Sorteio concluído!
+            {isNew ? "Sorteio concluído!" : "Sorteio salvo"}
           </h1>
         </div>
         <p className="text-muted-foreground">
-          Envie a mensagem individual para cada participante.
+          {new Intl.DateTimeFormat("pt-BR", {
+            dateStyle: "short",
+            timeStyle: "short",
+          }).format(draw.createdAt)}{" "}
+          · {draw.giftRule}
         </p>
       </div>
-      <Alert>
-        <Info />
-        <AlertTitle>Guarde os links</AlertTitle>
-        <AlertDescription>
-          Baixe os links antes de sair desta página. O sorteio não fica
-          armazenado e cada link permite revelar um resultado.
-        </AlertDescription>
-      </Alert>
+      {saved ? (
+        <Alert role="status">
+          <Info />
+          <AlertTitle>Salvo neste navegador</AlertTitle>
+          <AlertDescription>
+            Reabra o sorteio na aba Sorteios salvos. Baixe uma cópia dos links
+            para evitar perdê-los se os dados do navegador forem apagados.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>Não foi possível salvar neste navegador</AlertTitle>
+          <AlertDescription>
+            Os links continuam disponíveis aqui. Tente salvar novamente ou baixe
+            todos os links antes de sair.
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={retrySave}
+              disabled={saving}
+            >
+              {saving && <Spinner />}
+              {saving ? "Salvando..." : "Tentar salvar novamente"}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -121,28 +180,49 @@ export function DrawResults({
       <Button type="button" size="lg" onClick={downloadLinks}>
         <Download /> Baixar todos os links
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button type="button" variant="outline">
+      {saved ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onHistory}
+            className="flex-1"
+          >
+            <History /> Sorteios salvos
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onReset}
+            className="flex-1"
+          >
             <Plus /> Novo sorteio
           </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Iniciar outro sorteio?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Os links atuais continuarão funcionando, mas esta lista não ficará
-              disponível após sair.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={onReset}>
-              Criar novo sorteio
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        </div>
+      ) : (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button type="button" variant="outline" disabled={saving}>
+              <Plus /> Novo sorteio
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Iniciar outro sorteio?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Este sorteio não foi salvo. Os links continuarão funcionando,
+                mas você perderá esta lista se não tiver baixado uma cópia.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={onReset}>
+                Criar novo sorteio
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

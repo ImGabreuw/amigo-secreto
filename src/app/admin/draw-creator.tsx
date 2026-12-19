@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Gift, Users } from "lucide-react";
+import { AlertCircle, Gift, History, Plus, Users } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,41 +19,139 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import type { ParticipantLink } from "@/lib/draw";
+import { saveDraw, type SavedDraw } from "@/lib/draw-history";
 
 import { generateDraw, type CreateDrawState } from "./actions";
+import { DrawHistory } from "./draw-history";
 import { DrawResults } from "./draw-results";
 
 const initialState: CreateDrawState = { status: "idle" };
 
+type Selection = {
+  draw: SavedDraw;
+  isNew: boolean;
+  saved: boolean;
+};
+
 export function DrawCreator() {
-  const [drawNumber, setDrawNumber] = useState(0);
-  return (
-    <DrawForm
-      key={drawNumber}
-      onReset={() => setDrawNumber((number) => number + 1)}
-    />
-  );
-}
+  const [tab, setTab] = useState("create");
+  const [selection, setSelection] = useState<Selection | null>(null);
 
-function DrawForm({ onReset }: { onReset: () => void }) {
-  const [state, action, pending] = useActionState(generateDraw, initialState);
-  const [names, setNames] = useState("");
-  const [giftRule, setGiftRule] = useState("");
-  const count = names.split(/\r?\n/).filter((name) => name.trim()).length;
+  async function handleCreated(
+    participants: ParticipantLink[],
+    giftRule: string,
+  ) {
+    const draw: SavedDraw = {
+      id: crypto.randomUUID(),
+      createdAt: Date.now(),
+      giftRule,
+      participants,
+    };
+    let saved = false;
+    try {
+      await saveDraw(draw);
+      saved = true;
+    } catch {
+      // Keep the generated links available for export even when storage fails.
+    }
+    setSelection({ draw, isNew: true, saved });
+  }
 
-  if (state.status === "success") {
-    return <DrawResults participants={state.participants} onReset={onReset} />;
+  async function retrySave() {
+    if (!selection) return;
+    await saveDraw(selection.draw);
+    setSelection((current) =>
+      current?.draw.id === selection.draw.id
+        ? { ...current, saved: true }
+        : current,
+    );
+  }
+
+  function openTab(value: string) {
+    setSelection(null);
+    setTab(value);
+  }
+
+  if (selection) {
+    return (
+      <DrawResults
+        draw={selection.draw}
+        isNew={selection.isNew}
+        saved={selection.saved}
+        onRetrySave={retrySave}
+        onReset={() => openTab("create")}
+        onHistory={() => openTab("history")}
+      />
+    );
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Novo sorteio</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Sorteios</h1>
         <p className="text-muted-foreground">
-          Adicione os participantes e defina a regra do presente.
+          Crie um sorteio ou recupere os links salvos neste navegador.
         </p>
       </div>
+      <Tabs value={tab} onValueChange={setTab} className="gap-6">
+        <TabsList className="w-full">
+          <TabsTrigger value="create">
+            <Plus /> Novo sorteio
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            <History /> Sorteios salvos
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="create"
+          forceMount
+          className="data-[state=inactive]:hidden"
+        >
+          <DrawForm onCreated={handleCreated} />
+        </TabsContent>
+        <TabsContent value="history">
+          <DrawHistory
+            onOpen={(draw) => setSelection({ draw, isNew: false, saved: true })}
+          />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function DrawForm({
+  onCreated,
+}: {
+  onCreated: (
+    participants: ParticipantLink[],
+    giftRule: string,
+  ) => Promise<void>;
+}) {
+  const [state, action, pending] = useActionState(
+    async (
+      previousState: CreateDrawState,
+      formData: FormData,
+    ): Promise<CreateDrawState> => {
+      const result = await generateDraw(previousState, formData);
+      if (result.status === "success") {
+        await onCreated(
+          result.participants,
+          String(formData.get("giftRule")).trim(),
+        );
+      }
+      return result;
+    },
+    initialState,
+  );
+  const [names, setNames] = useState("");
+  const [giftRule, setGiftRule] = useState("");
+  const count = names.split(/\r?\n/).filter((name) => name.trim()).length;
+
+  return (
+    <div className="flex flex-col gap-6">
       <form action={action} className="flex flex-col gap-4">
         <Card>
           <CardHeader>
