@@ -2,7 +2,7 @@
 
 A small, stateless Secret Santa application for Vercel. The UI is in Brazilian Portuguese; source code, repository documentation and configuration use English.
 
-The organizer creates a draw, exports the links or copies individual WhatsApp messages. Each participant receives an encrypted link that reveals exactly one assignment.
+The organizer creates a draw, keeps its links in a local browser history, exports them or copies individual WhatsApp messages. Each participant receives an encrypted link that reveals exactly one assignment.
 
 ## Stack
 
@@ -11,7 +11,7 @@ The organizer creates a draw, exports the links or copies individual WhatsApp me
 - jose (JWE and signed sessions), Node.js cryptography and Zod
 - Vitest, Playwright, ESLint and Prettier
 
-No database, ORM, API service, account registration or external storage is needed.
+No server database, ORM, API service, account registration or external storage is needed. The administrator's draw history uses native IndexedDB in the browser.
 
 ## Development
 
@@ -58,7 +58,10 @@ None of the values may use the `NEXT_PUBLIC_` prefix. Never commit the generated
 - Each participant token is a compact JWE using direct AES-256-GCM encryption with an independent server-side key. It contains the participant, recipient, rule, schema version and issuance time.
 - The URL is `/reveal#<token>`. The fragment is not in the initial HTTP request; the browser passes it to a Server Action only when the participant reveals the result. No participant details are sent to another participant.
 - Links are bearer credentials: anyone holding one can reveal its assignment. Links have no expiry and can be read repeatedly; the organizer can open them too.
-- There is no individual revocation, global history or editing of issued results. Rotating the draw key invalidates all previous links. Export links before leaving the draw results page and store them privately. If lost, create a new draw and inform the group that the previous links are obsolete.
+- The administrator's browser automatically saves each generated draw to IndexedDB, including its creation date, gift rule and participant tokens. The saved draws tab can reopen, copy, export and delete these records. No history is sent back to or stored on the server.
+- The local history belongs to the browser profile and application origin, survives reloads and logout, and does not synchronize to other profiles, browsers, devices or domains. Clearing site data or using private browsing may remove it. Anyone with access to that browser profile can inspect its stored bearer links; use a private browser profile and export a backup if needed.
+- If local storage is inaccessible or saving fails, the generated links remain available for export and saving can be retried before leaving the page. Deleting a saved draw only removes its local record; it does not revoke distributed links.
+- There is no individual revocation, server-side history or editing of issued results. Rotating the draw key invalidates all previous links. If links are lost, create a new draw and inform the group that the previous links are obsolete.
 - This is a fresh implementation. Old database-backed links are not supported and no migration or production database operation is performed.
 - No third-party analytics or tracking scripts are included.
 
@@ -85,7 +88,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser tests use a production build with generated test-only credentials and exercise login, draw generation, link export, independent participant revelation, logout and invalid links. The unit tests cover the draw invariants, input validation, token tampering and administrator authorization.
+The browser tests use a production build with generated test-only credentials and exercise login, draw generation, browser history persistence and isolation, link export, local deletion, storage failure, independent participant revelation, logout and invalid links. The unit tests cover the draw invariants, input validation, token tampering and administrator authorization.
 
 ## Repository setup
 
