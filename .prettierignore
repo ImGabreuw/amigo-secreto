@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+.github/aqua-checksums.json
+.github/scripts/
+licenses/
+# Keep vendored components and hook formatting as published.
+src/components/ui/
+src/hooks/
