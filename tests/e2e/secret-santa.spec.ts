@@ -7,10 +7,22 @@ test("organizer creates and exports a draw, and participants reveal individual r
 }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
-  await page.getByLabel("Senha").fill("incorrect");
+  await page.getByLabel("Senha", { exact: true }).fill("incorrect");
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+    "type",
+    "text",
+  );
+  await page.getByRole("button", { name: "Ocultar senha" }).click();
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+    "type",
+    "password",
+  );
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("Senha incorreta.")).toBeVisible();
-  await page.getByLabel("Senha").fill("test-only-not-a-real-password");
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill("test-only-not-a-real-password");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
@@ -18,7 +30,7 @@ test("organizer creates and exports a draw, and participants reveal individual r
   const displayedNames = ["ÁLICE", "BOB", "CHARLIE"];
   const nameInput = page.getByLabel("Nomes dos participantes");
   const submit = page.getByRole("button", { name: "Realizar sorteio" });
-  const ruleInput = page.getByLabel("Regra", { exact: true });
+  const ruleInput = page.getByLabel("Regra do presente", { exact: true });
   await ruleInput.fill("  Presente de até R$ 100  ");
 
   for (const invalidNames of [
@@ -73,6 +85,21 @@ test("organizer creates and exports a draw, and participants reveal individual r
     ).toBeVisible();
   }
 
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copyButton = page.getByRole("button", {
+    name: `Copiar mensagem de ${displayedNames[0]}`,
+  });
+  await copyButton.click();
+  await expect(
+    page.getByRole("button", {
+      name: `Copiado. Copiar mensagem de ${displayedNames[0]}`,
+    }),
+  ).toHaveText("Copiado");
+  const copiedMessage = await page.evaluate(() =>
+    navigator.clipboard.readText(),
+  );
+  expect(copiedMessage).toContain(`Olá, ${displayedNames[0]}!`);
+
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar todos os links" }).click();
   const download = await downloadPromise;
@@ -81,6 +108,8 @@ test("organizer creates and exports a draw, and participants reveal individual r
   for (const name of displayedNames) {
     expect(messages).toContain(`Olá, ${name}!`);
   }
+  expect(messages).toContain("Este link é só seu. Guarde a surpresa!");
+  expect(messages).toContain(copiedMessage);
   const links =
     messages.match(/http:\/\/127\.0\.0\.1:3100\/reveal#[A-Za-z0-9_.-]+/g) ?? [];
   expect(links).toHaveLength(3);
@@ -103,9 +132,11 @@ test("organizer creates and exports a draw, and participants reveal individual r
     await expect(
       participantPage.getByText("Presente de até R$ 100"),
     ).toBeVisible();
-    const result = await participantPage
-      .getByRole("heading", { name: "Você tirou..." })
-      .locator("..")
+    const heading = participantPage.getByRole("heading", {
+      name: /Você tirou/,
+    });
+    await expect(heading).toBeFocused();
+    const result = await heading
       .getByText(/^(ÁLICE|BOB|CHARLIE)$/)
       .textContent();
     expect(result).not.toBe(displayedNames[index]);
@@ -117,7 +148,7 @@ test("organizer creates and exports a draw, and participants reveal individual r
       participantPage.getByRole("button", {
         name: "Revelar meu amigo secreto",
       }),
-    ).toBeVisible();
+    ).toBeFocused();
   }
   expect(new Set(recipients)).toEqual(new Set(displayedNames));
   await participantContext.close();
@@ -141,7 +172,9 @@ test("saved draw links survive reload and logout, are isolated to the browser, a
 }) => {
   async function login() {
     await page.goto("/admin");
-    await page.getByLabel("Senha").fill("test-only-not-a-real-password");
+    await page
+      .getByLabel("Senha", { exact: true })
+      .fill("test-only-not-a-real-password");
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page).toHaveURL(/\/admin$/);
   }
@@ -155,7 +188,9 @@ test("saved draw links survive reload and logout, are isolated to the browser, a
 
   await login();
   await page.getByLabel("Nomes dos participantes").fill("Alice\nBob\nCharlie");
-  await page.getByLabel("Regra", { exact: true }).fill("First draw gift rule");
+  await page
+    .getByLabel("Regra do presente", { exact: true })
+    .fill("First draw gift rule");
   await page.getByRole("button", { name: "Realizar sorteio" }).click();
   await expect(
     page.getByText("Salvo neste navegador", { exact: true }),
@@ -176,7 +211,9 @@ test("saved draw links survive reload and logout, are isolated to the browser, a
   // Save a second draw; the first one stays intact.
   await page.getByRole("button", { name: "Novo sorteio" }).click();
   await page.getByLabel("Nomes dos participantes").fill("Diana\nEvan\nFiona");
-  await page.getByLabel("Regra", { exact: true }).fill("Second draw gift rule");
+  await page
+    .getByLabel("Regra do presente", { exact: true })
+    .fill("Second draw gift rule");
   await page.getByRole("button", { name: "Realizar sorteio" }).click();
   await expect(
     page.getByText("Salvo neste navegador", { exact: true }),
@@ -198,7 +235,9 @@ test("saved draw links survive reload and logout, are isolated to the browser, a
   const isolated = await browser.newContext();
   const isolatedPage = await isolated.newPage();
   await isolatedPage.goto("/admin");
-  await isolatedPage.getByLabel("Senha").fill("test-only-not-a-real-password");
+  await isolatedPage
+    .getByLabel("Senha", { exact: true })
+    .fill("test-only-not-a-real-password");
   await isolatedPage.getByRole("button", { name: "Entrar" }).click();
   await isolatedPage.getByRole("tab", { name: "Sorteios salvos" }).click();
   await expect(isolatedPage.getByText("Nenhum sorteio salvo")).toBeVisible();
@@ -242,10 +281,12 @@ test("the organizer can still export links when IndexedDB is unavailable", async
     });
   });
   await page.goto("/admin");
-  await page.getByLabel("Senha").fill("test-only-not-a-real-password");
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill("test-only-not-a-real-password");
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByLabel("Nomes dos participantes").fill("Alice\nBob\nCharlie");
-  await page.getByLabel("Regra", { exact: true }).fill("Gift rule");
+  await page.getByLabel("Regra do presente", { exact: true }).fill("Gift rule");
   const warning = page.waitForEvent("console", {
     predicate: (message) =>
       message.type() === "warning" &&

@@ -9,7 +9,7 @@ import {
   Info,
   Plus,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,7 +24,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -37,12 +36,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { ParticipantLink } from "@/lib/draw";
 import type { SavedDraw } from "@/lib/draw-history";
 import { formatParticipantName } from "@/lib/participant-names";
-
-function createMessage(participant: ParticipantLink) {
-  const url = new URL("/reveal", window.location.origin);
-  url.hash = participant.token;
-  return `Olá, ${formatParticipantName(participant.name)}! O sorteio do amigo secreto foi realizado. Descubra quem você tirou:\n\n${url.toString()}\n\nNão compartilhe este link com outras pessoas.`;
-}
+import { createParticipantMessage } from "@/lib/participant-message";
 
 export function DrawResults({
   draw,
@@ -61,6 +55,16 @@ export function DrawResults({
 }) {
   const { participants } = draw;
   const [saving, setSaving] = useState(false);
+  const [copyState, setCopyState] = useState<{
+    name: string;
+    status: "copying" | "copied" | "error";
+  } | null>(null);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, [draw.id]);
 
   async function retrySave() {
     setSaving(true);
@@ -75,17 +79,22 @@ export function DrawResults({
   }
 
   async function copyMessage(participant: ParticipantLink) {
+    setCopyState({ name: participant.name, status: "copying" });
     try {
-      await navigator.clipboard.writeText(createMessage(participant));
-      toast.success("Mensagem copiada!");
+      await navigator.clipboard.writeText(
+        createParticipantMessage(participant, window.location.origin),
+      );
+      setCopyState({ name: participant.name, status: "copied" });
     } catch {
-      toast.error("Não foi possível copiar. Você pode baixar os links.");
+      setCopyState({ name: participant.name, status: "error" });
     }
   }
 
   function downloadLinks() {
     const messages = participants
-      .map(createMessage)
+      .map((participant) =>
+        createParticipantMessage(participant, window.location.origin),
+      )
       .join("\n\n--------------------\n\n");
     const blob = new Blob([messages], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -102,8 +111,12 @@ export function DrawResults({
     <div className="flex flex-col gap-6">
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <CheckCircle2 className="size-6" aria-hidden />
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <CheckCircle2 className="size-6 shrink-0 text-primary" aria-hidden />
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="rounded-md text-2xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
             {isNew ? "Sorteio concluído!" : "Sorteio salvo"}
           </h1>
         </div>
@@ -112,7 +125,10 @@ export function DrawResults({
             dateStyle: "short",
             timeStyle: "short",
           }).format(draw.createdAt)}{" "}
-          · {draw.giftRule}
+          · {participants.length} participantes
+        </p>
+        <p className="wrap-anywhere whitespace-pre-wrap text-sm text-muted-foreground">
+          {draw.giftRule}
         </p>
       </div>
       {saved ? (
@@ -120,8 +136,7 @@ export function DrawResults({
           <Info />
           <AlertTitle>Salvo neste navegador</AlertTitle>
           <AlertDescription>
-            Reabra o sorteio na aba Sorteios salvos. Baixe uma cópia dos links
-            para evitar perdê-los se os dados do navegador forem apagados.
+            Baixe uma cópia dos links para não perdê-los.
           </AlertDescription>
         </Alert>
       ) : (
@@ -130,11 +145,12 @@ export function DrawResults({
           <AlertTitle>Não foi possível salvar neste navegador</AlertTitle>
           <AlertDescription>
             O sorteio foi concluído e os links continuam disponíveis. Baixe uma
-            cópia ou tente salvar novamente antes de sair.
+            cópia ou tente salvar novamente.
             <Button
               type="button"
               size="sm"
               variant="outline"
+              className="mt-2 w-full sm:w-auto"
               onClick={retrySave}
               disabled={saving}
             >
@@ -144,50 +160,16 @@ export function DrawResults({
           </AlertDescription>
         </Alert>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Participantes{" "}
-            <Badge variant="secondary">{participants.length}</Badge>
-          </CardTitle>
-          <CardDescription>
-            Mensagens prontas para enviar pelo WhatsApp.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-y">
-            {participants.map((participant) => (
-              <li
-                key={participant.name}
-                className="flex items-center justify-between gap-3 py-3"
-              >
-                <span className="min-w-0 break-words font-medium">
-                  {formatParticipantName(participant.name)}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => copyMessage(participant)}
-                  aria-label={`Copiar mensagem de ${formatParticipantName(participant.name)}`}
-                >
-                  <Copy /> Copiar mensagem
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
       <Button type="button" size="lg" onClick={downloadLinks}>
-        <Download /> Baixar todos os links
+        <Download aria-hidden /> Baixar todos os links
       </Button>
       {saved ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={onHistory}
-            className="flex-1"
+            className="w-full"
           >
             <History /> Sorteios salvos
           </Button>
@@ -195,7 +177,7 @@ export function DrawResults({
             type="button"
             variant="outline"
             onClick={onReset}
-            className="flex-1"
+            className="w-full"
           >
             <Plus /> Novo sorteio
           </Button>
@@ -211,8 +193,8 @@ export function DrawResults({
             <AlertDialogHeader>
               <AlertDialogTitle>Iniciar outro sorteio?</AlertDialogTitle>
               <AlertDialogDescription>
-                Este sorteio não foi salvo. Os links continuarão funcionando,
-                mas você perderá esta lista se não tiver baixado uma cópia.
+                Este sorteio não foi salvo. Baixe os links antes de sair para
+                não perder a lista.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -224,6 +206,66 @@ export function DrawResults({
           </AlertDialogContent>
         </AlertDialog>
       )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Participantes</CardTitle>
+          <CardDescription>
+            Copie a mensagem para enviar pelo WhatsApp.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p role="status" className="sr-only">
+            {copyState?.status === "copied"
+              ? `Mensagem de ${formatParticipantName(copyState.name)} copiada.`
+              : ""}
+          </p>
+          <ul className="divide-y">
+            {participants.map((participant) => {
+              const status =
+                copyState?.name === participant.name
+                  ? copyState.status
+                  : undefined;
+              const copied = status === "copied";
+
+              return (
+                <li key={participant.name} className="py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 wrap-anywhere font-medium">
+                      {formatParticipantName(participant.name)}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyMessage(participant)}
+                      disabled={copyState?.status === "copying"}
+                      aria-label={`${copied ? "Copiado. " : ""}Copiar mensagem de ${formatParticipantName(participant.name)}`}
+                    >
+                      {copied ? (
+                        <CheckCircle2 aria-hidden />
+                      ) : status === "copying" ? (
+                        <Spinner aria-hidden />
+                      ) : (
+                        <Copy aria-hidden />
+                      )}
+                      {copied
+                        ? "Copiado"
+                        : status === "copying"
+                          ? "Copiando..."
+                          : "Copiar"}
+                    </Button>
+                  </div>
+                  {status === "error" && (
+                    <p role="alert" className="mt-2 text-sm text-destructive">
+                      Não foi possível copiar. Baixe os links.
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -14,10 +14,11 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       aria-label="Alternar tema"
+      title="Alternar tema"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <Sun className="dark:hidden" />
-      <Moon className="hidden dark:block" />
+      <Moon className="dark:hidden" aria-hidden />
+      <Sun className="hidden dark:block" aria-hidden />
     </Button>
   );
 }

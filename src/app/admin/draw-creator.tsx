@@ -1,17 +1,11 @@
 "use client";
 
-import { AlertCircle, Gift, History, Plus, Users } from "lucide-react";
+import { AlertCircle, Gift } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -99,20 +93,11 @@ export function DrawCreator() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Sorteios</h1>
-        <p className="text-muted-foreground">
-          Crie um sorteio ou recupere os links salvos neste navegador.
-        </p>
-      </div>
-      <Tabs value={tab} onValueChange={setTab} className="gap-6">
-        <TabsList className="w-full">
-          <TabsTrigger value="create">
-            <Plus /> Novo sorteio
-          </TabsTrigger>
-          <TabsTrigger value="history">
-            <History /> Sorteios salvos
-          </TabsTrigger>
+      <h1 className="text-2xl font-semibold tracking-tight">Sorteios</h1>
+      <Tabs value={tab} onValueChange={setTab} className="gap-4">
+        <TabsList className="w-full" aria-label="Sorteios">
+          <TabsTrigger value="create">Novo sorteio</TabsTrigger>
+          <TabsTrigger value="history">Sorteios salvos</TabsTrigger>
         </TabsList>
         <TabsContent
           value="create"
@@ -190,74 +175,57 @@ function DrawForm({
     !pending && namesValidation.success && giftRuleValidation.success;
 
   return (
-    <div className="flex flex-col gap-6">
-      <form
-        action={action}
-        onSubmit={(event) => {
-          if (!canSubmit) event.preventDefault();
-        }}
-        className="flex flex-col gap-4"
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="size-5" aria-hidden />
-              Participantes
-            </CardTitle>
-            <CardDescription>
-              Adicione de 3 a 100 pessoas, uma por linha.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              <Field data-invalid={!!namesError}>
-                <FieldLabel htmlFor="participantNames">
-                  Nomes dos participantes
-                </FieldLabel>
-                <Textarea
-                  id="participantNames"
-                  name="participantNames"
-                  placeholder={"ANA\nBRUNO\nCAMILA"}
-                  className="uppercase"
-                  rows={6}
-                  maxLength={8000}
-                  value={names}
-                  onChange={(event) => setNames(event.target.value)}
-                  onBlur={() => setNames(participants.join("\n"))}
-                  aria-invalid={!!namesError}
-                  aria-describedby={
-                    namesError
-                      ? "participant-count participant-error"
-                      : "participant-count"
-                  }
-                  required
-                  disabled={pending}
-                />
-                <FieldDescription id="participant-count" aria-live="polite">
-                  {count} {count === 1 ? "participante" : "participantes"}
-                </FieldDescription>
-                <FieldError id="participant-error">{namesError}</FieldError>
-              </Field>
-            </FieldGroup>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Gift className="size-5" aria-hidden />
-              Regra do presente
-            </CardTitle>
-            <CardDescription>
-              O que todos precisam saber sobre a troca.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+    <Card>
+      <CardContent>
+        <form
+          action={action}
+          onSubmit={(event) => {
+            if (!canSubmit) event.preventDefault();
+          }}
+          className="flex flex-col gap-5"
+        >
+          <FieldGroup>
+            <Field data-invalid={!!namesError}>
+              <FieldLabel htmlFor="participantNames">
+                Nomes dos participantes
+              </FieldLabel>
+              <FieldDescription id="participant-help">
+                3 a 100 nomes, um por linha.
+              </FieldDescription>
+              <Textarea
+                id="participantNames"
+                name="participantNames"
+                placeholder={"ANA\nBRUNO\nCAMILA"}
+                className="min-h-32 max-h-72 resize-y uppercase"
+                rows={5}
+                maxLength={8000}
+                value={names}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => setNames(event.target.value)}
+                onBlur={() => setNames(participants.join("\n"))}
+                aria-invalid={!!namesError}
+                aria-describedby={
+                  namesError
+                    ? "participant-help participant-count participant-error"
+                    : "participant-help participant-count"
+                }
+                required
+                disabled={pending}
+              />
+              <FieldDescription id="participant-count" aria-live="polite">
+                {count} {count === 1 ? "participante" : "participantes"}
+              </FieldDescription>
+              <FieldError id="participant-error">{namesError}</FieldError>
+            </Field>
             <Field data-invalid={!!giftRuleError}>
-              <FieldLabel htmlFor="giftRule">Regra</FieldLabel>
+              <FieldLabel htmlFor="giftRule">Regra do presente</FieldLabel>
               <Textarea
                 id="giftRule"
                 name="giftRule"
                 placeholder="Ex.: presentes de até R$ 100"
+                className="min-h-24 max-h-48 resize-y"
+                rows={3}
                 value={giftRule}
                 onChange={(event) => setGiftRule(event.target.value)}
                 onBlur={() => setGiftRule(giftRule.trim())}
@@ -276,19 +244,19 @@ function DrawForm({
               </FieldDescription>
               <FieldError id="gift-rule-error">{giftRuleError}</FieldError>
             </Field>
-          </CardContent>
-        </Card>
-        {state.status === "error" && (
-          <Alert variant="destructive">
-            <AlertCircle />
-            <AlertDescription>{state.message}</AlertDescription>
-          </Alert>
-        )}
-        <Button type="submit" size="lg" disabled={!canSubmit}>
-          {pending ? <Spinner /> : <Gift />}
-          {pending ? "Sorteando..." : "Realizar sorteio"}
-        </Button>
-      </form>
-    </div>
+          </FieldGroup>
+          {state.status === "error" && (
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden />
+              <AlertDescription>{state.message}</AlertDescription>
+            </Alert>
+          )}
+          <Button type="submit" size="lg" disabled={!canSubmit}>
+            {pending ? <Spinner aria-hidden /> : <Gift aria-hidden />}
+            {pending ? "Sorteando..." : "Realizar sorteio"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

@@ -19,7 +19,7 @@ export async function revealDraw(token: string): Promise<RevealState> {
   if (!parsed.success) {
     return {
       status: "error",
-      message: "Link inválido. Peça um link válido ao organizador.",
+      message: "Link inválido. Peça outro ao organizador.",
     };
   }
 
@@ -33,7 +33,7 @@ export async function revealDraw(token: string): Promise<RevealState> {
     return {
       status: "error",
       message:
-        "Não foi possível abrir este sorteio. Confira o link com o organizador.",
+        "Não conseguimos abrir o sorteio. Confira o link com o organizador.",
     };
   }
 }

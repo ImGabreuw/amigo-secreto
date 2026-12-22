@@ -91,8 +91,7 @@ export function DrawHistory({ onOpen }: { onOpen: (draw: SavedDraw) => void }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Os links ficam apenas neste navegador. Quem tiver um link poderá revelar
-        o resultado; não compartilhe o acesso a este perfil.
+        Histórico deste navegador. Baixe uma cópia dos links.
       </p>
       {state.status === "loading" && (
         <div
@@ -111,6 +110,7 @@ export function DrawHistory({ onOpen }: { onOpen: (draw: SavedDraw) => void }) {
             <Button
               size="sm"
               variant="outline"
+              className="mt-2 w-full sm:w-auto"
               onClick={() => {
                 setState({ status: "loading" });
                 setRevision((current) => current + 1);
@@ -129,8 +129,7 @@ export function DrawHistory({ onOpen }: { onOpen: (draw: SavedDraw) => void }) {
             </EmptyMedia>
             <EmptyTitle>Nenhum sorteio salvo</EmptyTitle>
             <EmptyDescription>
-              Os próximos sorteios serão guardados automaticamente neste
-              navegador.
+              Os próximos sorteios aparecerão aqui.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -141,12 +140,14 @@ export function DrawHistory({ onOpen }: { onOpen: (draw: SavedDraw) => void }) {
           return (
             <Card key={draw.id}>
               <CardHeader>
-                <CardTitle className="break-words">{draw.giftRule}</CardTitle>
+                <CardTitle className="wrap-anywhere leading-snug">
+                  {draw.giftRule}
+                </CardTitle>
                 <CardDescription>
                   {date} · {draw.participants.length} participantes
                 </CardDescription>
               </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
+              <CardContent className="grid grid-cols-2 gap-2">
                 <Button
                   type="button"
                   onClick={() => onOpen(draw)}
@@ -169,8 +170,8 @@ export function DrawHistory({ onOpen }: { onOpen: (draw: SavedDraw) => void }) {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Excluir este sorteio?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Os links serão removidos deste navegador. Os links já
-                        compartilhados continuarão funcionando.
+                        Remove apenas o histórico local. Os links enviados
+                        continuam válidos.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
