@@ -51,8 +51,12 @@ describe("draw action authorization and input validation", () => {
     async (names, giftRule) => {
       isAdmin.mockResolvedValue(true);
       expect(
-        (await generateDraw({ status: "idle" }, form(names, giftRule))).status,
-      ).toBe("error");
+        await generateDraw({ status: "idle" }, form(names, giftRule)),
+      ).toEqual({
+        status: "error",
+        message:
+          "Informe de 3 a 100 nomes diferentes (até 60 caracteres) e uma regra de até 300 caracteres.",
+      });
       expect(getSecretKey).not.toHaveBeenCalled();
     },
   );

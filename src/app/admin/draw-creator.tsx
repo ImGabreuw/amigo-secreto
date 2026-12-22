@@ -138,15 +138,12 @@ function getParticipantNamesError(
 ): string | undefined {
   if (!input || valid) return undefined;
   if (!hasUniqueParticipantNames(participants)) {
-    return "Há nomes repetidos. Cada participante deve ter um nome único.";
+    return "Há nomes repetidos.";
   }
   if (participants.length < 3 || participants.length > 100) {
     return "Informe de 3 a 100 participantes.";
   }
-  if (input.length > 8000) {
-    return "A lista deve ter até 8.000 caracteres.";
-  }
-  return "Use nomes de até 60 caracteres, sem caracteres invisíveis ou de controle.";
+  return "Confira os nomes informados (até 60 caracteres).";
 }
 
 function DrawForm({
@@ -187,7 +184,7 @@ function DrawForm({
   );
   const giftRuleError =
     giftRule && !giftRuleValidation.success
-      ? "Informe uma regra com conteúdo e até 300 caracteres."
+      ? "Informe uma regra de até 300 caracteres."
       : undefined;
   const canSubmit =
     !pending && namesValidation.success && giftRuleValidation.success;

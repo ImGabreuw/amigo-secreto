@@ -30,13 +30,15 @@ test("organizer creates and exports a draw, and participants reveal individual r
     await nameInput.fill(invalidNames);
     await expect(nameInput).toHaveAttribute("aria-invalid", "true");
     await expect(
-      page.getByText("Há nomes repetidos.", { exact: false }),
+      page.getByText("Há nomes repetidos.", { exact: true }),
     ).toBeVisible();
     await expect(submit).toBeDisabled();
   }
   await nameInput.fill("Ana\nBruno\nCami\u200bla");
   await expect(
-    page.getByText(/sem caracteres invisíveis ou de controle/),
+    page.getByText("Confira os nomes informados (até 60 caracteres).", {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(submit).toBeDisabled();
 

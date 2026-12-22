@@ -32,7 +32,7 @@ export async function generateDraw(
     return {
       status: "error",
       message:
-        "Informe de 3 a 100 nomes diferentes, sem caracteres invisíveis ou de controle (até 60 caracteres), e uma regra de até 300 caracteres.",
+        "Informe de 3 a 100 nomes diferentes (até 60 caracteres) e uma regra de até 300 caracteres.",
     };
   }
 
