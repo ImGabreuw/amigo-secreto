@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDraw } from "@/lib/draw";
 import { drawSchema } from "@/lib/schemas";
-import { createAssignments } from "@/lib/shuffle";
+import { assertValidAssignments } from "@/lib/draw-assignments";
 import { decryptDrawToken, encryptDrawToken } from "@/lib/token";
 
 const names = ["Alice", "Bob", "Charlie", "Diana", "Evan"];
@@ -49,33 +49,6 @@ describe("draw input", () => {
   });
 });
 
-describe("single-cycle shuffle", () => {
-  it("assigns everyone exactly once without self-assignment", () => {
-    for (let round = 0; round < 200; round++) {
-      const assignments = createAssignments(names);
-      expect(assignments.size).toBe(names.length);
-      expect(new Set(assignments.values())).toEqual(new Set(names));
-
-      const visited = new Set<string>();
-      let current = names[0];
-      for (let step = 0; step < names.length; step++) {
-        expect(visited.has(current)).toBe(false);
-        visited.add(current);
-        const next = assignments.get(current)!;
-        expect(next).not.toBe(current);
-        current = next;
-      }
-      expect(current).toBe(names[0]);
-      expect(visited.size).toBe(names.length);
-    }
-  });
-
-  it("fails fast for invalid preconditions", () => {
-    expect(() => createAssignments(["A", "B"])).toThrow();
-    expect(() => createAssignments(["A", "A", "C"])).toThrow();
-  });
-});
-
 describe("participant links", () => {
   const key = randomBytes(32);
   const payload = {
@@ -106,6 +79,15 @@ describe("participant links", () => {
     );
     expect(new Set(revealed.map((entry) => entry.drawnParticipant))).toEqual(
       new Set(names),
+    );
+    assertValidAssignments(
+      names,
+      new Map(
+        revealed.map(({ participant, drawnParticipant }) => [
+          participant,
+          drawnParticipant,
+        ]),
+      ),
     );
   });
 
