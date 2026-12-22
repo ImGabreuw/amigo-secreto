@@ -7,7 +7,7 @@ A small Secret Santa app for Vercel with a Brazilian Portuguese UI. It uses encr
 ## Features
 
 - Password-protected admin area.
-- Random draws for 3–100 unique participants, without self-assignments or duplicate recipients.
+- Random draws for 3–100 unique participants. Everyone gives and receives once in a single closed loop. Names are trimmed, normalized, compared without case differences, and displayed in uppercase. Invalid or duplicate names block the draw before submission.
 - Individual encrypted links, ready to share on WhatsApp or export.
 - Draw history saved in the admin's browser, with options to reopen, export and delete draws.
 - A warning and retry option if local storage fails. Generated links remain available for export.
@@ -17,6 +17,7 @@ A small Secret Santa app for Vercel with a Brazilian Portuguese UI. It uses encr
 - Next.js App Router, React and TypeScript.
 - Tailwind CSS v4, shadcn/ui and Lucide.
 - Zod, jose and Node.js crypto for validation, sessions and AES-256-GCM encrypted links.
+- A cryptographically random shuffle builds a directed Hamiltonian cycle. The server checks assignments before creating encrypted links.
 - IndexedDB for local draw history.
 - ESLint, Prettier, Vitest and Playwright. CI is based on [Agentic Starter](https://github.com/ImGabreuw/agentic-starter).
 

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { deleteSession, isAdmin } from "@/lib/auth";
 import { createDraw, type ParticipantLink } from "@/lib/draw";
 import { getSecretKey } from "@/lib/env";
-import { drawSchema } from "@/lib/schemas";
+import { drawFormSchema } from "@/lib/schemas";
 
 export type CreateDrawState =
   | { status: "idle" }
@@ -24,22 +24,9 @@ export async function generateDraw(
     return { status: "error", message: "Dados inválidos. Confira os campos." };
   }
 
-  const names = formData.get("participantNames");
-  const giftRule = formData.get("giftRule");
-  if (
-    typeof names !== "string" ||
-    names.length > 8000 ||
-    typeof giftRule !== "string"
-  ) {
-    return { status: "error", message: "Dados inválidos. Confira os campos." };
-  }
-
-  const input = drawSchema.safeParse({
-    participantNames: names
-      .split(/\r?\n/)
-      .map((name) => name.trim())
-      .filter(Boolean),
-    giftRule,
+  const input = drawFormSchema.safeParse({
+    participantNames: formData.get("participantNames"),
+    giftRule: formData.get("giftRule"),
   });
   if (!input.success) {
     return {

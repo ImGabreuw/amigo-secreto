@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { createDraw } from "@/lib/draw";
-import { drawSchema } from "@/lib/schemas";
-import { createAssignments } from "@/lib/shuffle";
+import { drawFormSchema, drawSchema } from "@/lib/schemas";
+import { assertValidAssignments } from "@/lib/draw-assignments";
 import { decryptDrawToken, encryptDrawToken } from "@/lib/token";
 
 const names = ["Alice", "Bob", "Charlie", "Diana", "Evan"];
@@ -12,17 +12,28 @@ const giftRule = "A gift up to 100 BRL";
 describe("draw input", () => {
   it("normalizes and trims names", () => {
     const result = drawSchema.parse({
-      participantNames: [" Alice ", "Bob", "Charlie"],
+      participantNames: [" Alice  Silva ", "Bob", "Charlie"],
       giftRule: "  Gift  ",
     });
-    expect(result.participantNames).toEqual(["Alice", "Bob", "Charlie"]);
+    expect(result.participantNames).toEqual(["Alice Silva", "Bob", "Charlie"]);
     expect(result.giftRule).toBe("Gift");
   });
 
   it.each([
     ["Alice", "Bob"],
     ["Alice", "Bob", "alice"],
+    ["João", "Bob", "JOÃO"],
+    ["Straße", "Bob", "STRASSE"],
+    ["ẞ", "Bob", "ß"],
     ["Alice", "Bob", " Alice "],
+    ["Alice", "Bob", "\u00a0Alice\u00a0"],
+    ["Ana Maria", "Bob", "Ana   Maria"],
+    ["Ana Maria", "Bob", "Ana\u00a0Maria"],
+    ["Alice", "Bob", "Cami\u200bla"],
+    ["Alice", "Bob", "\u034f"],
+    ["Alice", "Bob", "Cami\ud800la"],
+    ["Alice", "Bob", "Cami\tla"],
+    ["Alice", "Bob", "Cami\u2028la"],
     ["Jose\u0301", "Bob", "José"],
     ["Alice", "Bob", ""],
     ["Alice", "Bob", "x".repeat(61)],
@@ -49,30 +60,37 @@ describe("draw input", () => {
   });
 });
 
-describe("single-cycle shuffle", () => {
-  it("assigns everyone exactly once without self-assignment", () => {
-    for (let round = 0; round < 200; round++) {
-      const assignments = createAssignments(names);
-      expect(assignments.size).toBe(names.length);
-      expect(new Set(assignments.values())).toEqual(new Set(names));
-
-      const visited = new Set<string>();
-      let current = names[0];
-      for (let step = 0; step < names.length; step++) {
-        expect(visited.has(current)).toBe(false);
-        visited.add(current);
-        const next = assignments.get(current)!;
-        expect(next).not.toBe(current);
-        current = next;
-      }
-      expect(current).toBe(names[0]);
-      expect(visited.size).toBe(names.length);
-    }
+describe("draw form input", () => {
+  it("trims pasted names and gift rule without dropping participants", () => {
+    const result = drawFormSchema.parse({
+      participantNames: "\n  Ana  Maria  \r\n  Bruno  \n\n Camila \n",
+      giftRule: "  Gift rule  ",
+    });
+    expect(result.participantNames).toEqual(["Ana Maria", "Bruno", "Camila"]);
+    expect(result.giftRule).toBe("Gift rule");
   });
 
-  it("fails fast for invalid preconditions", () => {
-    expect(() => createAssignments(["A", "B"])).toThrow();
-    expect(() => createAssignments(["A", "A", "C"])).toThrow();
+  it.each([
+    [" Ana \nBruno\nAna", "Gift rule"],
+    ["Ana Maria\nBruno\nAna  Maria", "Gift rule"],
+    ["Ana\nBruno\n ", "Gift rule"],
+    ["Ana\nBruno\nCami\u200bla", "Gift rule"],
+    ["Ana\nBruno\n" + "x".repeat(61), "Gift rule"],
+    ["Ana\nBruno\nCamila", " "],
+    ["Ana\nBruno\nCamila", "\u200b\u034f"],
+    ["Ana\nBruno\nCamila", "Gift \ud800"],
+    ["Ana\nBruno\nCamila", "x".repeat(301)],
+    [" ".repeat(8001), "Gift rule"],
+    [
+      Array.from({ length: 101 }, (_, index) => `Participant ${index}`).join(
+        "\n",
+      ),
+      "Gift rule",
+    ],
+  ])("rejects invalid raw form input", (participantNames, giftRule) => {
+    expect(
+      drawFormSchema.safeParse({ participantNames, giftRule }).success,
+    ).toBe(false);
   });
 });
 
@@ -106,6 +124,15 @@ describe("participant links", () => {
     );
     expect(new Set(revealed.map((entry) => entry.drawnParticipant))).toEqual(
       new Set(names),
+    );
+    assertValidAssignments(
+      names,
+      new Map(
+        revealed.map(({ participant, drawnParticipant }) => [
+          participant,
+          drawnParticipant,
+        ]),
+      ),
     );
   });
 

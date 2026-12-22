@@ -1,5 +1,5 @@
 import { drawSchema } from "./schemas";
-import { createAssignments } from "./shuffle";
+import { createAssignments } from "./draw-assignments";
 import { encryptDrawToken } from "./token";
 
 export type ParticipantLink = {
