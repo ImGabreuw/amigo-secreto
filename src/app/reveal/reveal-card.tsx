@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { formatParticipantName } from "@/lib/participant-names";
 
 import { revealDraw, type RevealState } from "./actions";
 
@@ -49,12 +50,14 @@ export function RevealCard() {
           <div className="rounded-xl bg-muted p-4">
             <Gift className="size-9" aria-hidden />
           </div>
-          <CardDescription>Olá, {state.participant}!</CardDescription>
+          <CardDescription>
+            Olá, {formatParticipantName(state.participant)}!
+          </CardDescription>
           <h1 className="text-xl font-semibold tracking-tight">
             Você tirou...
           </h1>
           <p className="max-w-full break-words text-3xl font-bold tracking-tight">
-            {state.drawnParticipant}
+            {formatParticipantName(state.drawnParticipant)}
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { hasUniqueParticipantNames } from "./participant-names";
+
 const participantName = z
   .string()
   .trim()
@@ -15,11 +17,7 @@ export const drawSchema = z.object({
     .array(participantName)
     .min(3)
     .max(100)
-    .refine(
-      (names) =>
-        new Set(names.map((name) => name.toLocaleLowerCase("pt-BR"))).size ===
-        names.length,
-    ),
+    .refine(hasUniqueParticipantNames),
   giftRule,
 });
 

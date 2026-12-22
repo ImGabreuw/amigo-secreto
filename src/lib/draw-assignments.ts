@@ -1,10 +1,9 @@
 import { randomInt } from "node:crypto";
 
+import { hasUniqueParticipantNames } from "./participant-names";
+
 function assertUniqueParticipants(participants: readonly string[]): void {
-  if (
-    participants.length < 3 ||
-    new Set(participants).size !== participants.length
-  ) {
+  if (participants.length < 3 || !hasUniqueParticipantNames(participants)) {
     throw new Error("At least three unique participants are required.");
   }
 }

@@ -36,11 +36,12 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import type { ParticipantLink } from "@/lib/draw";
 import type { SavedDraw } from "@/lib/draw-history";
+import { formatParticipantName } from "@/lib/participant-names";
 
 function createMessage(participant: ParticipantLink) {
   const url = new URL("/reveal", window.location.origin);
   url.hash = participant.token;
-  return `Olá, ${participant.name}! O sorteio do amigo secreto foi realizado. Descubra quem você tirou:\n\n${url.toString()}\n\nNão compartilhe este link com outras pessoas.`;
+  return `Olá, ${formatParticipantName(participant.name)}! O sorteio do amigo secreto foi realizado. Descubra quem você tirou:\n\n${url.toString()}\n\nNão compartilhe este link com outras pessoas.`;
 }
 
 export function DrawResults({
@@ -161,14 +162,14 @@ export function DrawResults({
                 className="flex items-center justify-between gap-3 py-3"
               >
                 <span className="min-w-0 break-words font-medium">
-                  {participant.name}
+                  {formatParticipantName(participant.name)}
                 </span>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => copyMessage(participant)}
-                  aria-label={`Copiar mensagem de ${participant.name}`}
+                  aria-label={`Copiar mensagem de ${formatParticipantName(participant.name)}`}
                 >
                   <Copy /> Copiar mensagem
                 </Button>

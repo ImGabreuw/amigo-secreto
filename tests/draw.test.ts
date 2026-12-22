@@ -22,6 +22,9 @@ describe("draw input", () => {
   it.each([
     ["Alice", "Bob"],
     ["Alice", "Bob", "alice"],
+    ["João", "Bob", "JOÃO"],
+    ["Straße", "Bob", "STRASSE"],
+    ["ẞ", "Bob", "ß"],
     ["Alice", "Bob", " Alice "],
     ["Jose\u0301", "Bob", "José"],
     ["Alice", "Bob", ""],

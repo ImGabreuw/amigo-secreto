@@ -45,6 +45,8 @@ describe("draw assignments", () => {
   it("rejects too few or duplicate participants", () => {
     expect(() => createAssignments(["A", "B"])).toThrow();
     expect(() => createAssignments(["A", "A", "C"])).toThrow();
+    expect(() => createAssignments(["Ana", "Bruno", "ANA"])).toThrow();
+    expect(() => createAssignments(["Straße", "Bruno", "STRASSE"])).toThrow();
   });
 
   it("accepts a complete closed loop", () => {

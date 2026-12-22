@@ -14,21 +14,40 @@ test("organizer creates and exports a draw, and participants reveal individual r
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
-  const names = ["Alice", "Bob", "Charlie"];
-  await page.getByLabel("Nomes dos participantes").fill(names.join("\n"));
+  const names = ["álice", "bOb", "ChArLie"];
+  const displayedNames = ["ÁLICE", "BOB", "CHARLIE"];
+  const nameInput = page.getByLabel("Nomes dos participantes");
+  await nameInput.fill("álice\nbOb\nÁLICE");
+  await expect(nameInput).toHaveCSS("text-transform", "uppercase");
   await page
     .getByLabel("Regra", { exact: true })
     .fill("Presente de até R$ 100");
   await page.getByRole("button", { name: "Realizar sorteio" }).click();
   await expect(
+    page.getByText(/Informe de 3 a 100 nomes diferentes/),
+  ).toBeVisible();
+  await nameInput.fill(names.join("\n"));
+  await expect(nameInput).toHaveValue(names.join("\n"));
+  await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  await expect(
     page.getByRole("heading", { name: "Sorteio concluído!" }),
   ).toBeVisible();
+
+  for (const name of displayedNames) {
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `Copiar mensagem de ${name}` }),
+    ).toBeVisible();
+  }
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar todos os links" }).click();
   const download = await downloadPromise;
   const path = await download.path();
   const messages = await readFile(path, "utf8");
+  for (const name of displayedNames) {
+    expect(messages).toContain(`Olá, ${name}!`);
+  }
   const links =
     messages.match(/http:\/\/127\.0\.0\.1:3100\/reveal#[A-Za-z0-9_.-]+/g) ?? [];
   expect(links).toHaveLength(3);
@@ -40,13 +59,13 @@ test("organizer creates and exports a draw, and participants reveal individual r
   for (const [index, link] of links.entries()) {
     await participantPage.goto(link);
     await expect(
-      participantPage.getByText(`Olá, ${names[index]}!`),
+      participantPage.getByText(`Olá, ${displayedNames[index]}!`),
     ).toHaveCount(0);
     await participantPage
       .getByRole("button", { name: "Revelar meu amigo secreto" })
       .click();
     await expect(
-      participantPage.getByText(`Olá, ${names[index]}!`),
+      participantPage.getByText(`Olá, ${displayedNames[index]}!`),
     ).toBeVisible();
     await expect(
       participantPage.getByText("Presente de até R$ 100"),
@@ -54,9 +73,9 @@ test("organizer creates and exports a draw, and participants reveal individual r
     const result = await participantPage
       .getByRole("heading", { name: "Você tirou..." })
       .locator("..")
-      .getByText(/^(Alice|Bob|Charlie)$/)
+      .getByText(/^(ÁLICE|BOB|CHARLIE)$/)
       .textContent();
-    expect(result).not.toBe(names[index]);
+    expect(result).not.toBe(displayedNames[index]);
     recipients.push(result);
     await participantPage
       .getByRole("button", { name: "Ocultar resultado" })
@@ -67,7 +86,7 @@ test("organizer creates and exports a draw, and participants reveal individual r
       }),
     ).toBeVisible();
   }
-  expect(new Set(recipients)).toEqual(new Set(names));
+  expect(new Set(recipients)).toEqual(new Set(displayedNames));
   await participantContext.close();
 
   await page.getByRole("button", { name: "Sair" }).click();
@@ -118,6 +137,7 @@ test("saved draw links survive reload and logout, are isolated to the browser, a
   await expect(
     page.getByRole("heading", { name: "Sorteio salvo" }),
   ).toBeVisible();
+  await expect(page.getByText("ALICE", { exact: true })).toBeVisible();
   expect(await exportMessages()).toBe(firstExport);
 
   // Save a second draw; the first one stays intact.

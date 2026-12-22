@@ -175,7 +175,8 @@ function DrawForm({
                 <Textarea
                   id="participantNames"
                   name="participantNames"
-                  placeholder={"Ana\nBruno\nCamila"}
+                  placeholder={"ANA\nBRUNO\nCAMILA"}
+                  className="uppercase"
                   rows={6}
                   maxLength={8000}
                   value={names}
