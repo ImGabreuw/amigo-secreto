@@ -42,10 +42,20 @@ describe("draw assignments", () => {
     },
   );
 
-  it("rejects too few or duplicate participants", () => {
+  it("rejects invalid or non-normalized participants before assigning", () => {
     expect(() => createAssignments(["A", "B"])).toThrow();
     expect(() => createAssignments(["A", "A", "C"])).toThrow();
     expect(() => createAssignments(["Ana", "Bruno", "ANA"])).toThrow();
+    expect(() => createAssignments(["Ana", "Bruno", " Ana "])).toThrow();
+    expect(() => createAssignments([" Ana ", "Bruno", "Camila"])).toThrow();
+    expect(() => createAssignments(["Ana", "Bruno", "   "])).toThrow();
+    expect(() => createAssignments(["Ana", "Bruno", "Cami\u200bla"])).toThrow();
+    expect(() => createAssignments(["Ana", "Bruno", "x".repeat(61)])).toThrow();
+    expect(() =>
+      createAssignments(
+        Array.from({ length: 101 }, (_, index) => `Participant ${index}`),
+      ),
+    ).toThrow();
     expect(() => createAssignments(["Straße", "Bruno", "STRASSE"])).toThrow();
   });
 

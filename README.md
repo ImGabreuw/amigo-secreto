@@ -7,7 +7,7 @@ A small Secret Santa app for Vercel with a Brazilian Portuguese UI. It uses encr
 ## Features
 
 - Password-protected admin area.
-- Random draws for 3–100 unique participants. Everyone gives and receives once in a single closed loop. Names are case-insensitive and displayed in uppercase.
+- Random draws for 3–100 unique participants. Everyone gives and receives once in a single closed loop. Names are trimmed, normalized, compared without case differences, and displayed in uppercase. Invalid or duplicate names block the draw before submission.
 - Individual encrypted links, ready to share on WhatsApp or export.
 - Draw history saved in the admin's browser, with options to reopen, export and delete draws.
 - A warning and retry option if local storage fails. Generated links remain available for export.

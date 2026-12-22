@@ -15,6 +15,7 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
@@ -23,6 +24,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { ParticipantLink } from "@/lib/draw";
 import { saveDraw, type SavedDraw } from "@/lib/draw-history";
+import {
+  hasUniqueParticipantNames,
+  splitParticipantNames,
+} from "@/lib/participant-names";
+import { drawFormSchema } from "@/lib/schemas";
 
 import { generateDraw, type CreateDrawState } from "./actions";
 import { DrawHistory } from "./draw-history";
@@ -125,6 +131,24 @@ export function DrawCreator() {
   );
 }
 
+function getParticipantNamesError(
+  input: string,
+  participants: readonly string[],
+  valid: boolean,
+): string | undefined {
+  if (!input || valid) return undefined;
+  if (!hasUniqueParticipantNames(participants)) {
+    return "Há nomes repetidos. Cada participante deve ter um nome único.";
+  }
+  if (participants.length < 3 || participants.length > 100) {
+    return "Informe de 3 a 100 participantes.";
+  }
+  if (input.length > 8000) {
+    return "A lista deve ter até 8.000 caracteres.";
+  }
+  return "Use nomes de até 60 caracteres, sem caracteres invisíveis ou de controle.";
+}
+
 function DrawForm({
   onCreated,
 }: {
@@ -151,11 +175,32 @@ function DrawForm({
   );
   const [names, setNames] = useState("");
   const [giftRule, setGiftRule] = useState("");
-  const count = names.split(/\r?\n/).filter((name) => name.trim()).length;
+  const participants = splitParticipantNames(names);
+  const count = participants.length;
+  const namesValidation =
+    drawFormSchema.shape.participantNames.safeParse(names);
+  const giftRuleValidation = drawFormSchema.shape.giftRule.safeParse(giftRule);
+  const namesError = getParticipantNamesError(
+    names,
+    participants,
+    namesValidation.success,
+  );
+  const giftRuleError =
+    giftRule && !giftRuleValidation.success
+      ? "Informe uma regra com conteúdo e até 300 caracteres."
+      : undefined;
+  const canSubmit =
+    !pending && namesValidation.success && giftRuleValidation.success;
 
   return (
     <div className="flex flex-col gap-6">
-      <form action={action} className="flex flex-col gap-4">
+      <form
+        action={action}
+        onSubmit={(event) => {
+          if (!canSubmit) event.preventDefault();
+        }}
+        className="flex flex-col gap-4"
+      >
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -168,7 +213,7 @@ function DrawForm({
           </CardHeader>
           <CardContent>
             <FieldGroup>
-              <Field>
+              <Field data-invalid={!!namesError}>
                 <FieldLabel htmlFor="participantNames">
                   Nomes dos participantes
                 </FieldLabel>
@@ -181,12 +226,20 @@ function DrawForm({
                   maxLength={8000}
                   value={names}
                   onChange={(event) => setNames(event.target.value)}
+                  onBlur={() => setNames(participants.join("\n"))}
+                  aria-invalid={!!namesError}
+                  aria-describedby={
+                    namesError
+                      ? "participant-count participant-error"
+                      : "participant-count"
+                  }
                   required
                   disabled={pending}
                 />
-                <FieldDescription aria-live="polite">
+                <FieldDescription id="participant-count" aria-live="polite">
                   {count} {count === 1 ? "participante" : "participantes"}
                 </FieldDescription>
+                <FieldError id="participant-error">{namesError}</FieldError>
               </Field>
             </FieldGroup>
           </CardContent>
@@ -202,7 +255,7 @@ function DrawForm({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Field>
+            <Field data-invalid={!!giftRuleError}>
               <FieldLabel htmlFor="giftRule">Regra</FieldLabel>
               <Textarea
                 id="giftRule"
@@ -210,13 +263,21 @@ function DrawForm({
                 placeholder="Ex.: presentes de até R$ 100"
                 value={giftRule}
                 onChange={(event) => setGiftRule(event.target.value)}
+                onBlur={() => setGiftRule(giftRule.trim())}
+                aria-invalid={!!giftRuleError}
+                aria-describedby={
+                  giftRuleError
+                    ? "gift-rule-count gift-rule-error"
+                    : "gift-rule-count"
+                }
                 maxLength={300}
                 required
                 disabled={pending}
               />
-              <FieldDescription>
+              <FieldDescription id="gift-rule-count">
                 {giftRule.length}/300 caracteres
               </FieldDescription>
+              <FieldError id="gift-rule-error">{giftRuleError}</FieldError>
             </Field>
           </CardContent>
         </Card>
@@ -226,11 +287,7 @@ function DrawForm({
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>
         )}
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending || count < 3 || count > 100 || !giftRule.trim()}
-        >
+        <Button type="submit" size="lg" disabled={!canSubmit}>
           {pending ? <Spinner /> : <Gift />}
           {pending ? "Sorteando..." : "Realizar sorteio"}
         </Button>

@@ -1,10 +1,15 @@
 import { randomInt } from "node:crypto";
 
-import { hasUniqueParticipantNames } from "./participant-names";
+import { participantNamesSchema } from "./schemas";
 
-function assertUniqueParticipants(participants: readonly string[]): void {
-  if (participants.length < 3 || !hasUniqueParticipantNames(participants)) {
-    throw new Error("At least three unique participants are required.");
+function assertValidParticipants(participants: readonly string[]): void {
+  const result = participantNamesSchema.safeParse(participants);
+
+  if (
+    !result.success ||
+    result.data.some((name, index) => name !== participants[index])
+  ) {
+    throw new Error("Draw participants must be valid, unique and normalized.");
   }
 }
 
@@ -29,7 +34,7 @@ export function assertValidAssignments(
   participants: readonly string[],
   assignments: ReadonlyMap<string, string>,
 ): void {
-  assertUniqueParticipants(participants);
+  assertValidParticipants(participants);
 
   if (assignments.size !== participants.length) {
     throw new Error("The number of assignments must match the participants.");
@@ -71,7 +76,7 @@ export function assertValidAssignments(
 export function createAssignments(
   participants: readonly string[],
 ): ReadonlyMap<string, string> {
-  assertUniqueParticipants(participants);
+  assertValidParticipants(participants);
 
   const shuffled = shuffleParticipants(participants);
   const assignments = new Map(

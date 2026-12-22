@@ -17,18 +17,49 @@ test("organizer creates and exports a draw, and participants reveal individual r
   const names = ["álice", "bOb", "ChArLie"];
   const displayedNames = ["ÁLICE", "BOB", "CHARLIE"];
   const nameInput = page.getByLabel("Nomes dos participantes");
-  await nameInput.fill("álice\nbOb\nÁLICE");
-  await expect(nameInput).toHaveCSS("text-transform", "uppercase");
-  await page
-    .getByLabel("Regra", { exact: true })
-    .fill("Presente de até R$ 100");
-  await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  const submit = page.getByRole("button", { name: "Realizar sorteio" });
+  const ruleInput = page.getByLabel("Regra", { exact: true });
+  await ruleInput.fill("  Presente de até R$ 100  ");
+
+  for (const invalidNames of [
+    "Ana\nBruno\n Ana ",
+    "álice\nbOb\n ÁLICE ",
+    "Ana Maria\nBruno\nAna  Maria",
+    "José\nBruno\nJose\u0301",
+  ]) {
+    await nameInput.fill(invalidNames);
+    await expect(nameInput).toHaveAttribute("aria-invalid", "true");
+    await expect(
+      page.getByText("Há nomes repetidos.", { exact: false }),
+    ).toBeVisible();
+    await expect(submit).toBeDisabled();
+  }
+  await nameInput.fill("Ana\nBruno\nCami\u200bla");
   await expect(
-    page.getByText(/Informe de 3 a 100 nomes diferentes/),
+    page.getByText(/sem caracteres invisíveis ou de controle/),
   ).toBeVisible();
-  await nameInput.fill(names.join("\n"));
+  await expect(submit).toBeDisabled();
+
+  await nameInput.fill("Ana\nBruno\n  ");
+  await expect(
+    page.getByText("Informe de 3 a 100 participantes.", { exact: true }),
+  ).toBeVisible();
+  await expect(submit).toBeDisabled();
+
+  await nameInput.fill(`  ${names[0]}  \n${names[1]} \n\n ${names[2]}  `);
+  await expect(nameInput).toHaveCSS("text-transform", "uppercase");
+  await nameInput.blur();
   await expect(nameInput).toHaveValue(names.join("\n"));
-  await page.getByRole("button", { name: "Realizar sorteio" }).click();
+  await expect(nameInput).toHaveAttribute("aria-invalid", "false");
+  await expect(ruleInput).toHaveValue("Presente de até R$ 100");
+  await ruleInput.fill("   ");
+  await expect(ruleInput).toHaveAttribute("aria-invalid", "true");
+  await expect(submit).toBeDisabled();
+  await ruleInput.fill("  Presente de até R$ 100  ");
+  await ruleInput.blur();
+  await expect(ruleInput).toHaveValue("Presente de até R$ 100");
+  await expect(submit).toBeEnabled();
+  await submit.click();
   await expect(
     page.getByRole("heading", { name: "Sorteio concluído!" }),
   ).toBeVisible();
