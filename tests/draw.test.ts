@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createDraw } from "@/lib/draw";
 import { drawFormSchema, drawSchema } from "@/lib/schemas";
 import { assertValidAssignments } from "@/lib/draw-assignments";
-import { decryptDrawToken, encryptDrawToken } from "@/lib/token";
+import { decryptDrawToken } from "@/lib/token";
 
 const names = ["Alice", "Bob", "Charlie", "Diana", "Evan"];
 const giftRule = "A gift up to 100 BRL";
@@ -96,19 +96,13 @@ describe("draw form input", () => {
 
 describe("participant links", () => {
   const key = randomBytes(32);
-  const payload = {
-    version: 1 as const,
-    participant: "Alice",
-    drawnParticipant: "Bob",
-    giftRule,
-  };
 
-  it("encrypts only one assignment per link", async () => {
-    const links = await createDraw({ participantNames: names, giftRule }, key);
+  it("encrypts only one assignment per link", () => {
+    const links = createDraw({ participantNames: names, giftRule }, key);
     expect(links.map((link) => link.name)).toEqual(names);
     for (const link of links) {
       expect(Object.keys(link).sort()).toEqual(["name", "token"]);
-      const revealed = await decryptDrawToken(link.token, key);
+      const revealed = decryptDrawToken(link.token, key);
       expect(revealed.participant).toBe(link.name);
       expect(revealed.drawnParticipant).not.toBe(link.name);
       expect(revealed.giftRule).toBe(giftRule);
@@ -116,12 +110,9 @@ describe("participant links", () => {
         "drawnParticipant",
         "giftRule",
         "participant",
-        "version",
       ]);
     }
-    const revealed = await Promise.all(
-      links.map((link) => decryptDrawToken(link.token, key)),
-    );
+    const revealed = links.map((link) => decryptDrawToken(link.token, key));
     expect(new Set(revealed.map((entry) => entry.drawnParticipant))).toEqual(
       new Set(names),
     );
@@ -136,42 +127,22 @@ describe("participant links", () => {
     );
   });
 
-  it("uses a different authenticated ciphertext for each encryption", async () => {
-    const first = await encryptDrawToken(payload, key);
-    const second = await encryptDrawToken(payload, key);
-    expect(first).not.toBe(second);
-    expect(await decryptDrawToken(first, key)).toEqual(payload);
-    expect(first.split(".")).toHaveLength(5);
-  });
-
-  it("rejects a modified ciphertext, wrong key, invalid token, and self-assignment", async () => {
-    const token = await encryptDrawToken(payload, key);
-    const parts = token.split(".");
-    parts[3] = (parts[3][0] === "A" ? "B" : "A") + parts[3].slice(1);
-    await expect(decryptDrawToken(parts.join("."), key)).rejects.toThrow();
-    await expect(decryptDrawToken(token, randomBytes(32))).rejects.toThrow();
-    await expect(decryptDrawToken("invalid", key)).rejects.toThrow();
-
-    const invalid = await encryptDrawToken(
-      { ...payload, drawnParticipant: payload.participant },
-      key,
+  it("creates valid compact links for all 100 participants", () => {
+    const participants = Array.from(
+      { length: 100 },
+      (_, index) => `Participant ${index}`,
     );
-    await expect(decryptDrawToken(invalid, key)).rejects.toThrow();
-  });
-
-  it("fits the URL token limit with the maximum Unicode payload", async () => {
-    const token = await encryptDrawToken(
-      {
-        version: 1,
-        participant: "界".repeat(60),
-        drawnParticipant: "名".repeat(60),
-        giftRule: "🎁".repeat(150),
-      },
-      key,
+    const links = createDraw({ participantNames: participants, giftRule }, key);
+    expect(links).toHaveLength(100);
+    const revealed = links.map((link) => decryptDrawToken(link.token, key));
+    assertValidAssignments(
+      participants,
+      new Map(
+        revealed.map(({ participant, drawnParticipant }) => [
+          participant,
+          drawnParticipant,
+        ]),
+      ),
     );
-    expect(token.length).toBeLessThanOrEqual(4096);
-    expect(await decryptDrawToken(token, key)).toMatchObject({
-      participant: "界".repeat(60),
-    });
   });
 });

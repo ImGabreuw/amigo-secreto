@@ -14,7 +14,6 @@ const participantName = z
   .max(60)
   .refine((name) => !/[\p{Cc}\p{Cf}]/u.test(name));
 
-// Keep the token schema compatible with previously issued links.
 const drawParticipantName = z
   .string()
   .transform(normalizeParticipantName)
@@ -54,21 +53,24 @@ export const drawFormSchema = z.object({
   giftRule: drawGiftRule,
 });
 
-export const drawTokenSchema = z.object({
-  version: z.literal(1),
-  participant: participantName,
-  drawnParticipant: participantName,
-  giftRule,
-});
+export const drawTokenSchema = z
+  .strictObject({
+    participant: drawParticipantName,
+    drawnParticipant: drawParticipantName,
+    giftRule: drawGiftRule,
+  })
+  .refine(({ participant, drawnParticipant }) =>
+    hasUniqueParticipantNames([participant, drawnParticipant]),
+  );
 
 export type DrawTokenPayload = z.infer<typeof drawTokenSchema>;
 
 export const encryptedTokenSchema = z
   .string()
-  .min(32)
-  .max(4096)
-  .regex(
-    /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/,
-  );
+  // 29 bytes of overhead, 10 bytes of JSON syntax and 3–2160 data bytes.
+  // Names need at most 3 bytes per UTF-16 code unit; JSON-escaped rules need 6.
+  .min(56)
+  .max(2932)
+  .refine((token) => token.length % 4 !== 1 && !/[^A-Za-z0-9_-]/.test(token));
 
 export const passwordSchema = z.string().min(1).max(256);

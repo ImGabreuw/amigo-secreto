@@ -113,6 +113,12 @@ test("organizer creates and exports a draw, and participants reveal individual r
   const links =
     messages.match(/http:\/\/127\.0\.0\.1:3100\/reveal#[A-Za-z0-9_.-]+/g) ?? [];
   expect(links).toHaveLength(3);
+  for (const link of links) {
+    const token = new URL(link).hash.slice(1);
+    expect(token).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(token.length).toBeLessThan(128);
+    expect(Buffer.from(token, "base64url")[0]).toBe(2);
+  }
 
   const participantContext = await browser.newContext();
   const participantPage = await participantContext.newPage();
@@ -151,6 +157,19 @@ test("organizer creates and exports a draw, and participants reveal individual r
     ).toBeFocused();
   }
   expect(new Set(recipients)).toEqual(new Set(displayedNames));
+
+  const tamperedLink = new URL(links[0]!);
+  const bytes = Buffer.from(tamperedLink.hash.slice(1), "base64url");
+  bytes[29] ^= 1;
+  tamperedLink.hash = bytes.toString("base64url");
+  await participantPage.goto(tamperedLink.toString());
+  await participantPage
+    .getByRole("button", { name: "Revelar meu amigo secreto" })
+    .click();
+  await expect(
+    participantPage.getByText(/Não conseguimos abrir o sorteio/),
+  ).toBeVisible();
+  await expect(participantPage.getByText("Você tirou...")).toHaveCount(0);
   await participantContext.close();
 
   await page.getByRole("button", { name: "Sair" }).click();
