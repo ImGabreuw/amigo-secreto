@@ -37,10 +37,7 @@ export async function generateDraw(
   }
 
   try {
-    const participants = await createDraw(
-      input.data,
-      getSecretKey("DRAW_TOKEN_KEY"),
-    );
+    const participants = createDraw(input.data, getSecretKey("DRAW_TOKEN_KEY"));
     return { status: "success", participants };
   } catch {
     return {

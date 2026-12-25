@@ -24,7 +24,7 @@ export async function revealDraw(token: string): Promise<RevealState> {
   }
 
   try {
-    const { participant, drawnParticipant, giftRule } = await decryptDrawToken(
+    const { participant, drawnParticipant, giftRule } = decryptDrawToken(
       parsed.data,
       getSecretKey("DRAW_TOKEN_KEY"),
     );
